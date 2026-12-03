@@ -5,6 +5,7 @@ Single-console Learning Workspace state (ADR-0002).
 - Default path: ~/learning-workspaces/<topic-slug>/LEARN.md
 - Sandbox fallback path: ./.learn/<topic-slug>/LEARN.md (remind learner to add `.learn/` to `.gitignore`)
 - Native-language rule: When initializing for a learner, author all headings and entries in the learner's native language while preserving these exact 6 section slots and status tokens.
+- Empty-table rule: Whenever a table has zero real rows yet (e.g., `Promoted`, `Misconceptions`, `Aids Index`, `Verified Primary Sources`), keep ONLY the header and separator rows — never insert empty-state placeholder rows like `None`, `N/A`, `TBD`, or `暂无`.
 -->
 
 - **Topic Slug:** `<topic-slug>`
@@ -41,7 +42,7 @@ Stage scale (Observable Competency Gate — advance strictly on demonstrated evi
 
 ### Promoted
 
-<!-- Earned-only glossary (Term Promotion): move a term here ONLY after closed-book explanation or accurate prompt/critique use. Never pre-populate unverified vocabulary. -->
+<!-- Earned-only glossary (Term Promotion): move a term here ONLY after closed-book explanation or accurate prompt/critique use. Never pre-populate unverified vocabulary, and leave the table empty (header + separator only, zero placeholder rows like `None` or `暂无`) until a term is earned. -->
 
 | Term | Core Mechanism (1 line) | `_Avoid_` (Vague Phrasing Replaced) | AI-Steering Phrase | Earned Evidence |
 | :--- | :--- | :--- | :--- | :--- |

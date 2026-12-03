@@ -100,7 +100,7 @@ Classify every domain and sub-module into one of four **Domain Environment** pro
    - `~/learning-workspaces/<topic-slug>/LEARN.md`
    - `./.learn/<topic-slug>/LEARN.md`
    Load the found `LEARN.md` and resume directly in one turn. If both paths exist, load the more recently updated file and flag the duplicate path in one line.
-4. **Native-Language Workspace State**: Author the initialized `LEARN.md` headings and entries in the learner's native language while keeping the 6 section slots and status tokens (`active | resolved | superseded`, `session+1 | after 2 units`) intact.
+4. **Native-Language Workspace State**: Author the initialized `LEARN.md` headings and entries in the learner's native language while keeping the 6 section slots and status tokens (`active | resolved | superseded`, `session+1 | after 2 units`) intact. Leave empty tables (such as `Promoted` before the first earned verification) with header and separator rows only—never insert empty-state placeholder rows like `None` or `暂无`.
 
 ### 3.4 Quick Mode → Learning Workspace Upgrade
 
