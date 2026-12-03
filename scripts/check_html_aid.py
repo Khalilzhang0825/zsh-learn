@@ -474,6 +474,8 @@ def check_layout_and_slider_hygiene(
             errors.append("layout_and_slider_hygiene: Split Lab requires @media (min-width: 960px) two-pane breakpoint")
         if not ("42%" in css_clean and "58%" in css_clean):
             errors.append("layout_and_slider_hygiene: Split Lab requires 42% / 58% two-pane grid split")
+        if not re.search(r"position\s*:\s*sticky", css_clean, re.IGNORECASE):
+            errors.append("layout_and_slider_hygiene: Split Lab requires a sticky right workbench pane (position: sticky)")
 
     # Non-destructive slider input handler check
     if parser.has_range_slider and inline_scripts:
@@ -598,42 +600,52 @@ def check_html_file(path: Path, layout: str = "auto") -> Dict[str, object]:
 
 
 def run_self_test(repo_root: Path) -> int:
-    """Verify Essay Flow starter passes and every negative fixture fails with its exact check ID."""
+    """Verify Essay Flow and Split Lab starters pass and every negative fixture fails with its exact check ID."""
     test_failures: List[str] = []
     checks_run = 0
 
-    essay_tpl = repo_root / "templates" / "aid-essay-flow.html"
-    checks_run += 1
-    if not essay_tpl.exists():
-        test_failures.append(f"positive template missing: {essay_tpl}")
-    else:
-        for mode in ("essay-flow", "auto"):
-            res = check_html_file(essay_tpl, layout=mode)
+    starter_templates: List[Tuple[str, str]] = [
+        ("aid-essay-flow.html", "essay-flow"),
+        ("aid-split-lab.html", "split-lab"),
+    ]
+    for tpl_name, expected_layout in starter_templates:
+        tpl_path = repo_root / "templates" / tpl_name
+        checks_run += 1
+        if not tpl_path.exists():
+            test_failures.append(f"positive template missing: {tpl_path}")
+            continue
+        for mode in (expected_layout, "auto"):
+            res = check_html_file(tpl_path, layout=mode)
             if not res["passed"]:
                 test_failures.append(
-                    f"templates/aid-essay-flow.html failed under --layout {mode}: {res['failures']}"
+                    f"templates/{tpl_name} failed under --layout {mode}: {res['failures']}"
+                )
+            elif res["layout"] != expected_layout:
+                test_failures.append(
+                    f"templates/{tpl_name} resolved layout='{res['layout']}' under --layout {mode}, expected '{expected_layout}'"
                 )
 
     fixtures_dir = repo_root / "scripts" / "fixtures"
-    expected_negatives: List[Tuple[str, str]] = [
-        ("neg-cdn-leak.html", "external_urls"),
-        ("neg-js-syntax.html", "js_syntax"),
-        ("neg-missing-dom-id.html", "dom_id_integrity"),
-        ("neg-defs-currentcolor.html", "svg_marker_safety"),
-        ("neg-gen2-beige-cliche.html", "anti_ai_slop"),
-        ("neg-gen1-slop.html", "anti_ai_slop"),
-        ("neg-auto-dark-media.html", "anti_ai_slop"),
-        ("neg-destructive-slider.html", "layout_and_slider_hygiene"),
-        ("neg-missing-tokens-print.html", "tokens_and_print"),
+    expected_negatives: List[Tuple[str, str, str]] = [
+        ("neg-cdn-leak.html", "essay-flow", "external_urls"),
+        ("neg-js-syntax.html", "essay-flow", "js_syntax"),
+        ("neg-missing-dom-id.html", "essay-flow", "dom_id_integrity"),
+        ("neg-defs-currentcolor.html", "essay-flow", "svg_marker_safety"),
+        ("neg-gen2-beige-cliche.html", "essay-flow", "anti_ai_slop"),
+        ("neg-gen1-slop.html", "essay-flow", "anti_ai_slop"),
+        ("neg-auto-dark-media.html", "essay-flow", "anti_ai_slop"),
+        ("neg-destructive-slider.html", "essay-flow", "layout_and_slider_hygiene"),
+        ("neg-missing-tokens-print.html", "essay-flow", "tokens_and_print"),
+        ("neg-split-lab-breakpoint.html", "split-lab", "layout_and_slider_hygiene"),
     ]
 
-    for fname, expected_check in expected_negatives:
+    for fname, layout_mode, expected_check in expected_negatives:
         checks_run += 1
         fpath = fixtures_dir / fname
         if not fpath.exists():
             test_failures.append(f"missing negative fixture: {fpath}")
             continue
-        res = check_html_file(fpath, layout="essay-flow")
+        res = check_html_file(fpath, layout=layout_mode)
         fails: List[str] = res["failures"]  # type: ignore[assignment]
         if res["passed"]:
             test_failures.append(f"{fname}: expected failure '{expected_check}', but checker passed")
@@ -651,7 +663,10 @@ def run_self_test(repo_root: Path) -> int:
             print(f"  - {item}")
         return 1
 
-    print(f"SEAM 2 SELF-TEST PASSED ({checks_run}/{checks_run} checks green: 1 starter template + {len(expected_negatives)} negative fixtures)")
+    print(
+        f"SEAM 2 SELF-TEST PASSED ({checks_run}/{checks_run} checks green: "
+        f"{len(starter_templates)} starter templates + {len(expected_negatives)} negative fixtures)"
+    )
     return 0
 
 

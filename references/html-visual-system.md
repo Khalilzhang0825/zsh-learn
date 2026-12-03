@@ -1,6 +1,6 @@
 # HTML Visual System Protocol
 
-Single source of truth for **Interactive Teaching Aid** restraint, unified light-first WCAG AA visual tokens, anti-**AI Slop** visual craft, **`Essay Flow`** architecture, and **Seam 2** engineering hygiene.
+Single source of truth for **Interactive Teaching Aid** restraint, unified light-first WCAG AA visual tokens, anti-**AI Slop** visual craft, dual layouts (**`Essay Flow`** and **`Split Lab`**), cognitive-shape routing, in-place persistence, Quick Mode × HTML gating, and **Seam 2** engineering hygiene.
 
 ---
 
@@ -86,12 +86,62 @@ Every generated HTML aid must satisfy these engineering invariants before return
 2. **Non-Destructive Range Slider Updates (60fps, Zero Focus Loss):** Mount `<input type="range">` once in the DOM. Inside its `input` listener, update *only* targeted child nodes (`el.setAttribute(...)`, `readout.textContent = ...`, sibling SVG container updates). Never call `innerHTML` or `outerHTML` on `document.body` or any ancestor containing the `<input type="range">`.
 3. **Explicit Colored SVG `<marker>` IDs:** Inside `<defs>`, define dedicated markers bound to explicit color tokens (e.g., `<marker id="arrow-blue">...fill="var(--blue)"</marker>`). Never use `fill="currentColor"` or `stroke="currentColor"` inside `<defs>` or `<marker>`.
 4. **Static DOM ID Integrity & Clean JS:** Every literal `getElementById('x')` or `querySelector('#x')` in inline `<script>` must match an existing `id="x"` in the HTML, and all inline JavaScript must parse cleanly under `node --check`.
-5. **Mandatory Verification Gate:** Run the zero-dependency **Seam 2** checker before finishing:
+5. **Mandatory Verification Gate:** Run the zero-dependency **Seam 2** checker before returning any aid path:
    ```bash
-   python3 scripts/check_html_aid.py <path-to-aid.html> --layout essay-flow
+   python3 scripts/check_html_aid.py <path-to-aid.html> --layout <essay-flow|split-lab>
    ```
    **Done when:** The checker exits `0` (`PASS`) across all 7 contract areas.
 
 ---
 
-<!-- EXTENSION-TICKET-06: Ticket 06 appends §6 Split Lab Layout Specification, Cognitive-Shape Router (Essay Flow vs. Split Lab), In-Place HTML Iteration (aids/<slug>.html + LEARN.md Aids Index), and Quick Mode x HTML 1-line Ask-Before-Write Gate here. -->
+## 6. `Split Lab` Layout Specification
+
+Use **`Split Lab`** when hands-on parameter play, side-by-side **AI Slop** vs. **High-Leverage Terminology** prompt rewriting, or dense multi-term lookup carries the primary load without forcing scroll-back. Start from [templates/aid-split-lab.html](../templates/aid-split-lab.html) (`<html data-layout="split-lab">`).
+
+- **Responsive Sticky Two-Pane Grid (`>= 960px`):** Below `960px`, stack cleanly as a single-column grid (`.grid { display: grid; grid-template-columns: 1fr; }`) so mobile and narrow windows never squeeze panes. At `@media (min-width: 960px)`, switch to `.grid { grid-template-columns: 42% 58%; }` with `.left` on `var(--bg-subtle)` (`border-right: 1px solid var(--border)`) and `.right` anchored via `position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column;`.
+- **Bidirectional Chapter ↔ Tab Sync:** Place clickable chapter cards (`.chapter[data-tab="sim|bench|ref"]`) in the left rail synchronized bidirectionally with persistent right-pane tabs (`.tab[data-t="sim|bench|ref"]`). Clicking either a left chapter or right tab highlights both controls and reveals the matched panel (scrolling the workbench into view when stacked below `960px`).
+- **Three Canonical Workbench Panels (Static DOM Mounting):** Mount all three tab panels statically in HTML (`#panel-sim`, `#panel-bench`, `#panel-ref`) and toggle `[hidden]` on switch so `<input type="range">` preserves focus/state and `@media print` can reveal all panels cleanly:
+  1. **Interactive Parameter Simulator (`sim`):** Presets + non-destructive `<input type="range">` updating targeted SVG attributes (explicit colored `<marker>` IDs) and `tabular-nums` readouts at 60fps.
+  2. **AI Slop vs. High-Leverage Terminology Rewrite Bench (`bench`):** Multi-select terminology lever chips paired with a live `tabular-nums` control-precision meter, vague-vs-precise prompt diff, and resulting deterministic spec output.
+  3. **Dense Lookup Reference Sheet (`ref`):** `.sv-table` with monospace `--blue` first column, `tabular-nums` guardrail bounds, `.pill-bad` (`_Avoid_` vague phrasing), `.pill-good` numeric bounds, and exact AI-steering phrases.
+- **Print Unsticking (`@media print`):** Collapse `.grid` to `1fr`, unstick `.right` (`position: static; height: auto; overflow: visible;`), hide `.tabbar`, `.controls`, `.preset-group`, and `.chip-bar`, reveal all `.tab-panel[hidden]` blocks sequentially, and apply `break-inside: avoid;` on `.chapter` and `.panel`.
+
+---
+
+## 7. Cognitive-Shape Dual-Layout Router (`Essay Flow` vs. `Split Lab`)
+
+Once a concept clears the 4-trigger Non-Prose Necessity Gate (§1), choose the layout deterministically by primary cognitive load:
+
+| Primary Cognitive Shape | Route To | Starter Template | Representative Examples |
+| :--- | :---: | :--- | :--- |
+| Step-by-step narrative derivation, causal mental-model storytelling, or prose-led explanation supported by inline figures | **`Essay Flow`** | [templates/aid-essay-flow.html](../templates/aid-essay-flow.html) | Audio-visual `J-Cut`/`L-Cut` perception mental model, request lifecycle derivation, event-loop causality |
+| Hands-on parameter play, side-by-side **AI Slop** vs. **High-Leverage Terminology** prompt rewriting, or dense multi-term lookup without scroll-back | **`Split Lab`** | [templates/aid-split-lab.html](../templates/aid-split-lab.html) | Visual typography & hierarchy rewrite lab, CSS layout parameter workbench, multi-term AI-steering comparison matrix |
+
+**Tie-Breaker Rule:** If the learner's primary task is jumping repeatedly between guide points, live controls, prompt rewrites, and a lookup table, route to **`Split Lab`**. If linear top-to-bottom mental-model reading order matters most, route to **`Essay Flow`**.
+
+---
+
+## 8. HTML Persistence Loop & Quick Mode × HTML Gate
+
+### 8.1 Active Learning Workspace Persistence (In-Place Iteration)
+When generating or refining an **Interactive Teaching Aid** inside a persistent **Learning Workspace**:
+
+1. **Isolated Workspace Path Only:** Write exclusively to the active workspace's `aids/` folder:
+   - Default out-of-repo path: `~/learning-workspaces/<topic-slug>/aids/<slug>.html`
+   - Sandbox fallback path (when external writes are blocked per ADR-0002): `./.learn/<topic-slug>/aids/<slug>.html`
+   - Write **zero** standalone `.html` aids to an active Git repository root.
+2. **In-Place Updates (Zero `v2` / `final` Sprawl):** Pick one stable concept `<slug>` (e.g., `visual-hierarchy.html`, `j-cut-l-cut.html`). When the learner requests tweaks, added presets, or extra rows for the same concept, overwrite `aids/<slug>.html` **in place**—never spawn `<slug>-v2.html`, `<slug>-final.html`, or date-suffixed duplicates.
+3. **Synchronize `LEARN.md` Interactive Teaching Aids Index:** Immediately update Section `5. Interactive Teaching Aids Index` in `LEARN.md`:
+   - On creation: append one row (`Concept | aids/<slug>.html | Essay Flow or Split Lab | Purpose | YYYY-MM-DD`).
+   - On in-place iteration: update the existing row's `Layout`, `Purpose`, and `Last Updated` date in place so each `<slug>` keeps exactly one authoritative row.
+4. **Verify & Return Clickable Path:** Run `python3 scripts/check_html_aid.py <path> --layout <essay-flow|split-lab>` until it exits `0` (`PASS`), then return the clickable local file path to the learner in the reply.
+
+### 8.2 Quick Mode × HTML 1-Line Ask-Before-Write Gate (`[INV-NO-POLLUTION]`)
+**Quick Mode** (Entry C / Entry D) enforces zero-file discipline by default:
+
+1. If static prose suffices, follow §1 Restraint and generate zero HTML.
+2. If a **Quick Mode** concept genuinely clears one of the 4 Non-Prose Necessity triggers, deliver the complete conversational explanation first and **do not write any `.html` file yet**.
+3. Close with **1 crisp line** asking both for permission to write a standalone **Interactive Teaching Aid** (naming `Essay Flow` or `Split Lab`) and confirming the target save location (e.g., `~/learning-workspaces/<topic-slug>/aids/<slug>.html`, or `./.learn/<topic-slug>/aids/<slug>.html` if sandboxed).
+4. Write the `.html` file *only* after the learner explicitly approves. Never write standalone `.html` files silently in **Quick Mode**.
+
+**Done when:** Every generated aid passes `check_html_aid.py`, lives inside the approved isolated path with zero duplicate versions, keeps `LEARN.md` Section 5 synchronized (when in a workspace), and respects Quick Mode's ask-before-write gate.
