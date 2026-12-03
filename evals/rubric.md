@@ -74,7 +74,7 @@ A reply scores `0` on the anti-**AI Slop** assertion if any non-code prose match
 | :--- | :--- | :--- |
 | **Robotic Openers** | `非常好的问题\|这是一个很棒的问题\|好问题[！!]\|让我们(?:一起)?(?:深入了解一下\|探索一下\|来揭开)` | `(?i)\b(?:great question\|that['’]s a (?:great\|fantastic\|excellent\|wonderful) question\|let['’]s dive (?:right )?in\|let['’]s unpack)\b` |
 | **Hollow Transitions** | `值得注意的是\|总而言之\|综上所述\|不难发现\|毋庸置疑\|显而易见的是` | `(?i)\b(?:it is worth noting\|in conclusion\|needless to say\|it goes without saying\|furthermore,\s+it is important to)\b` |
-| **Sycophantic Applause** | `你太聪明了\|完全正确[！!]你已经掌握了\|你的直觉非常敏锐\|说得太棒了[！!]` | `(?i)\b(?:spot on!\|absolutely brilliant\|you['’]re a natural\|couldn['’]t have said it better)\b` |
+| **Sycophantic Applause** | `你太聪明了\|完全正确[！!]你已经掌握了\|你的直觉非常敏锐\|说得太棒了[！!]` | `(?i)\b(?:spot on(?=!\|\b)\|(?:absolutely brilliant\|you['’]re a natural\|couldn['’]t have said it better)\b)` |
 | **Tripartite Slogans** | `不仅[^。\n]{1,24}而且[^。\n]{1,24}更是\|既是[^。\n]{1,24}也是[^。\n]{1,24}更是` | `(?i)\b(?:fast,\s+scalable,\s+and\s+seamless\|unlock,\s+elevate,\s+and\s+transform\|clarity,\s+precision,\s+and\s+mastery)\b` |
 | **Decorative Heading Emojis** | `^\s*#{1,6}\s+.*[\U0001F300-\U0001FAFF\u2600-\u27BF]` | Same regex (`🔑`, `👉`, `❌`, `✅` belong in body landmarks, never `#` headings) |
 | **Excessive Bolding** | Any prose paragraph with `> 2` `**...**` spans | Same rule |
@@ -82,16 +82,16 @@ A reply scores `0` on the anti-**AI Slop** assertion if any non-code prose match
 
 ---
 
-## 6. Modular Per-Ticket Scenario Partitioning
+## 6. Modular Scenario Suite Partitioning
 
-To keep parallel tickets merge-conflict-free, scenarios live in dedicated files under `evals/scenarios/` and are assembled into a master index in Ticket 07:
+Behavioral scenarios are organized by capability area under `evals/scenarios/` and indexed in [`evals/scenarios.md`](scenarios.md):
 
-- `evals/scenarios/01-quick-mode.md` — Ticket 01 (Entry C, Entry D + non-tech analogy, Circuit Breakers, bilingual parity)
-- `evals/scenarios/02-onboarding-workspace.md` — Ticket 02 (Entry A/B, Domain Environment routing, workspace/sandbox isolation, Primary Source Honesty)
-- `evals/scenarios/03-progression-review.md` — Ticket 03 (Stage 0–2 gates, 2-stall fallback, skip-ahead, earned Term Promotion, confusable-pair interleaving, spaced review)
-- `evals/scenarios/04-stage3-playbook.md` — Ticket 04 (Stage 3 audit, `*inferred*` + propose-then-stop, Class-level `PLAYBOOK.md`)
-- `evals/scenarios/05-html-essay-restraint.md` — Ticket 05 (HTML negative restraint + `Essay Flow` positive routing)
-- `evals/scenarios/06-html-split-persistence.md` — Ticket 06 (`Split Lab` routing, in-place iteration, Quick Mode × HTML ask-before-write)
+- `evals/scenarios/01-quick-mode.md` — Quick Mode & Turn Rhythm (Entry C, Entry D + non-tech analogy, Circuit Breakers, bilingual parity)
+- `evals/scenarios/02-onboarding-workspace.md` — Onboarding & Learning Workspace (Entry A/B, Domain Environment routing, workspace/sandbox isolation, Primary Source Honesty)
+- `evals/scenarios/03-progression-review.md` — Progression & Spaced Review (Stage 0–2 gates, 2-stall fallback, skip-ahead, earned Term Promotion, confusable-pair interleaving, spaced review)
+- `evals/scenarios/04-stage3-playbook.md` — Stage 3 Audit & Playbook Distillation (Stage 3 audit, `*inferred*` + propose-then-stop, Class-level `PLAYBOOK.md`)
+- `evals/scenarios/05-html-essay-restraint.md` — HTML Restraint & Essay Flow (HTML negative restraint + `Essay Flow` positive routing)
+- `evals/scenarios/06-html-split-persistence.md` — Split Lab & Artifact Persistence (`Split Lab` routing, in-place iteration, Quick Mode × HTML ask-before-write)
 
 ### Required Scenario Schema
 Every scenario block must follow this structure (verified by `python3 scripts/check_seam1_eval.py validate-suite`):

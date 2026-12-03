@@ -1,4 +1,4 @@
-# Seam 1 Scenarios: Quick Mode, Turn Rhythm, Circuit Breakers & Bilingual Parity (Ticket 01)
+# Seam 1 Scenarios: Quick Mode, Turn Rhythm, Circuit Breakers & Bilingual Parity
 
 Modular behavioral scenarios validating **Quick Mode** (Entry C & Entry D), **Turn Rhythm** & **Compact Feedback Rhythm**, non-technical analogy anchoring, natural-language **Circuit Breakers**, anti-**AI Slop** voice, and Chinese/English language parity.
 

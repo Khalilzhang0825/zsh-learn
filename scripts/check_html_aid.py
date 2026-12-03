@@ -220,12 +220,18 @@ def check_js_syntax(inline_scripts: List[str]) -> List[str]:
         with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=True) as tmp:
             tmp.write(code)
             tmp.flush()
-            proc = subprocess.run(
-                ["node", "--check", tmp.name],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            try:
+                proc = subprocess.run(
+                    ["node", "--check", tmp.name],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            except FileNotFoundError:
+                errors.append(
+                    "js_syntax: 'node' executable not found on PATH; install Node.js to validate inline <script> syntax"
+                )
+                break
             if proc.returncode != 0:
                 detail = (proc.stderr or proc.stdout).strip().splitlines()
                 summary = " | ".join(detail[:3]) if detail else "syntax error"
@@ -238,9 +244,9 @@ def check_dom_id_integrity(html_ids: Set[str], inline_scripts: List[str]) -> Lis
     errors: List[str] = []
     combined_js = "\n".join(strip_js_comments(s) for s in inline_scripts)
 
-    # Also allow literal id="..." defined inside JS template markup (e.g., tab-rendered panels)
+    # Also allow literal id="..." defined inside HTML tags in JS template markup (e.g., tab-rendered panels)
     known_ids: Set[str] = set(html_ids)
-    for m in re.finditer(r"""\bid\s*=\s*(['"])([A-Za-z_][A-Za-z0-9_-]*)\1""", combined_js):
+    for m in re.finditer(r"""<[A-Za-z][^>]*\bid\s*=\s*(['"])([A-Za-z_][A-Za-z0-9_-]*)\1""", combined_js):
         known_ids.add(m.group(2))
 
     referenced: Set[str] = set()
@@ -306,10 +312,10 @@ def check_tokens_and_print(raw_css: str) -> List[str]:
     if not root_blocks:
         errors.append("tokens_and_print: missing :root CSS token block")
     else:
-        root_body = "\n".join(root_blocks)
         declared: Dict[str, str] = {}
-        for m in re.finditer(r"(--[a-z0-9-]+)\s*:\s*([^;]+);", root_body, re.IGNORECASE):
-            declared[m.group(1).lower()] = m.group(2).strip()
+        for block in root_blocks:
+            for m in re.finditer(r"(--[a-z0-9-]+)\s*:\s*([^;}]+)(?:;|$)", block, re.IGNORECASE):
+                declared[m.group(1).lower()] = m.group(2).strip()
 
         missing_tokens: List[str] = []
         wrong_tokens: List[str] = []
@@ -454,6 +460,106 @@ def _detect_layout(parser: AidHTMLParser, raw_css: str, requested: str) -> str:
     return "essay-flow"
 
 
+def _extract_js_expr(text: str, stop_on_comma: bool) -> str:
+    """Extract a single JS expression up to a statement/argument boundary, respecting strings and nesting."""
+    depth_paren = 0
+    depth_brace = 0
+    depth_bracket = 0
+    in_str: Optional[str] = None
+    escaped = False
+    start = 0
+    while start < len(text) and text[start].isspace():
+        start += 1
+    for idx in range(start, len(text)):
+        ch = text[idx]
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == in_str:
+                in_str = None
+            continue
+        if ch in ("'", '"', "`"):
+            in_str = ch
+        elif ch == "(":
+            depth_paren += 1
+        elif ch == ")":
+            if depth_paren == 0:
+                return text[start:idx]
+            depth_paren -= 1
+        elif ch == "{":
+            depth_brace += 1
+        elif ch == "}":
+            if depth_brace == 0:
+                return text[start:idx]
+            depth_brace -= 1
+        elif ch == "[":
+            depth_bracket += 1
+        elif ch == "]":
+            if depth_bracket == 0:
+                return text[start:idx]
+            depth_bracket -= 1
+        elif depth_paren == 0 and depth_brace == 0 and depth_bracket == 0:
+            if ch == ";" or ch == "\n" or (stop_on_comma and ch == ","):
+                return text[start:idx]
+    return text[start:]
+
+
+def _resolve_input_handler_bodies(js_clean: str, funcs: Dict[str, str]) -> List[str]:
+    """Resolve immediate 'input' event callbacks/references and follow 1-level helper calls uniformly."""
+    initial_bodies: List[str] = []
+
+    def _consume_immediate_handler(rest: str, in_call_arg: bool) -> None:
+        trimmed = rest.lstrip()
+        if not trimmed:
+            return
+        # 1. Inline function expression: [async] function [name](...) { ... }
+        fn_expr = re.match(r"(?:async\s+)?function(?:\s+[A-Za-z_$][A-Za-z0-9_$]*)?\s*\([^)]*\)\s*\{", trimmed)
+        if fn_expr:
+            initial_bodies.append(_extract_balanced_block(trimmed, fn_expr.end() - 1))
+            return
+        # 2. Inline block arrow function: [async] (args) => { ... } or arg => { ... }
+        arrow_block = re.match(r"(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>\s*\{", trimmed)
+        if arrow_block:
+            initial_bodies.append(_extract_balanced_block(trimmed, arrow_block.end() - 1))
+            return
+        # 3. Inline expression arrow function: [async] (args) => expr
+        arrow_expr = re.match(r"(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>\s*", trimmed)
+        if arrow_expr:
+            expr = _extract_js_expr(trimmed[arrow_expr.end() :], stop_on_comma=in_call_arg)
+            if expr.strip():
+                initial_bodies.append(expr)
+            return
+        # 4. Direct named function reference: handlerName[,;)\n]
+        fn_ref = re.match(r"([A-Za-z_$][A-Za-z0-9_$]*)(?:\s*\.bind\s*\([^)]*\))?\s*(?=[,;)\n]|$)", trimmed)
+        if fn_ref:
+            ref_name = fn_ref.group(1)
+            if ref_name in funcs:
+                initial_bodies.append(funcs[ref_name])
+            return
+
+    for m in re.finditer(r"""addEventListener\s*\(\s*(['"])input\1\s*,\s*""", js_clean):
+        _consume_immediate_handler(js_clean[m.end() :], in_call_arg=True)
+
+    for m in re.finditer(r"\.oninput\s*=\s*", js_clean):
+        _consume_immediate_handler(js_clean[m.end() :], in_call_arg=False)
+
+    # Expand 1-level direct helper calls uniformly across all handler forms
+    resolved: List[str] = []
+    seen: Set[str] = set()
+    for body in initial_bodies:
+        if body not in seen:
+            seen.add(body)
+            resolved.append(body)
+        for call_m in re.finditer(r"\b([A-Za-z_$][A-Za-z0-9_$]*)\s*\(", body):
+            callee_body = funcs.get(call_m.group(1))
+            if callee_body and callee_body not in seen:
+                seen.add(callee_body)
+                resolved.append(callee_body)
+    return resolved
+
+
 def check_layout_and_slider_hygiene(
     parser: AidHTMLParser, raw_css: str, inline_scripts: List[str], requested_layout: str
 ) -> Tuple[str, List[str]]:
@@ -482,41 +588,7 @@ def check_layout_and_slider_hygiene(
         js_clean = "\n".join(strip_js_comments(s) for s in inline_scripts)
         funcs = _collect_js_functions(js_clean)
         var_to_id = _find_var_to_dom_id(js_clean)
-
-        # Gather bodies executed on 'input' events (inline callbacks + direct helper calls)
-        handler_bodies: List[str] = []
-        for m in re.finditer(r"""addEventListener\s*\(\s*(['"])input\1\s*,\s*""", js_clean):
-            rest = js_clean[m.end() :]
-            fn_ref = re.match(r"([A-Za-z_$][A-Za-z0-9_$]*)\s*[,)]", rest)
-            if fn_ref and fn_ref.group(1) in funcs:
-                handler_bodies.append(funcs[fn_ref.group(1)])
-                continue
-            brace_pos = rest.find("{")
-            paren_pos = rest.find(")")
-            # Handle arrow function without braces: (e) => render(e.target.value)
-            arrow_match = re.match(r"(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*\(", rest)
-            if arrow_match and (brace_pos == -1 or arrow_match.end() < brace_pos):
-                called = arrow_match.group(1)
-                if called in funcs:
-                    handler_bodies.append(funcs[called])
-                continue
-            if brace_pos != -1 and (paren_pos == -1 or brace_pos < paren_pos + 80):
-                body = _extract_balanced_block(rest, brace_pos)
-                handler_bodies.append(body)
-                for call_m in re.finditer(r"\b([A-Za-z_$][A-Za-z0-9_$]*)\s*\(", body):
-                    callee = call_m.group(1)
-                    if callee in funcs:
-                        handler_bodies.append(funcs[callee])
-
-        for m in re.finditer(r"\.oninput\s*=\s*", js_clean):
-            rest = js_clean[m.end() :]
-            brace_pos = rest.find("{")
-            if brace_pos != -1:
-                body = _extract_balanced_block(rest, brace_pos)
-                handler_bodies.append(body)
-                for call_m in re.finditer(r"\b([A-Za-z_$][A-Za-z0-9_$]*)\s*\(", body):
-                    if call_m.group(1) in funcs:
-                        handler_bodies.append(funcs[call_m.group(1)])
+        handler_bodies = _resolve_input_handler_bodies(js_clean, funcs)
 
         destructive_found = False
         for body in handler_bodies:
@@ -532,16 +604,14 @@ def check_layout_and_slider_hygiene(
                 )
                 destructive_found = True
                 break
-            # Case B: innerHTML assignment re-emitting an <input ... type="range">
-            for ih_m in re.finditer(r"\.\s*(?:innerHTML|outerHTML)\s*=\s*([^;]+)", body):
-                rhs = ih_m.group(1)
-                if re.search(r"<input[^>]*type\s*=\s*['\"]?range", rhs, re.IGNORECASE):
-                    errors.append(
-                        "layout_and_slider_hygiene: destructive innerHTML rebuild re-creating <input type='range'> inside input handler"
-                    )
-                    destructive_found = True
-                    break
-            if destructive_found:
+            # Case B: innerHTML/outerHTML assignment re-emitting an <input ... type="range">
+            if re.search(r"\.\s*(?:innerHTML|outerHTML)\s*=", body) and re.search(
+                r"<input[^>]*type\s*=\s*['\"]?range", body, re.IGNORECASE
+            ):
+                errors.append(
+                    "layout_and_slider_hygiene: destructive innerHTML rebuild re-creating <input type='range'> inside input handler"
+                )
+                destructive_found = True
                 break
             # Case C: innerHTML assignment on an element ID that is an ancestor of a range slider
             for target_m in re.finditer(r"([A-Za-z_$][A-Za-z0-9_$]*)\s*\.\s*(?:innerHTML|outerHTML)\s*=", body):
@@ -570,9 +640,8 @@ def check_layout_and_slider_hygiene(
     return layout, errors
 
 
-def check_html_file(path: Path, layout: str = "auto") -> Dict[str, object]:
-    """Run all 7 Seam 2 contract checks against a single standalone HTML file."""
-    html_text = path.read_text(encoding="utf-8")
+def check_html_text(html_text: str, label: str = "<memory>", layout: str = "auto") -> Dict[str, object]:
+    """Run all 7 Seam 2 contract checks against standalone HTML source text."""
     parser = AidHTMLParser()
     parser.feed(html_text)
     parser.close()
@@ -592,11 +661,17 @@ def check_html_file(path: Path, layout: str = "auto") -> Dict[str, object]:
     failures.extend(layout_errors)
 
     return {
-        "file": str(path),
+        "file": label,
         "layout": effective_layout,
         "passed": len(failures) == 0,
         "failures": failures,
     }
+
+
+def check_html_file(path: Path, layout: str = "auto") -> Dict[str, object]:
+    """Run all 7 Seam 2 contract checks against a single standalone HTML file."""
+    html_text = path.read_text(encoding="utf-8")
+    return check_html_text(html_text, label=str(path), layout=layout)
 
 
 def run_self_test(repo_root: Path) -> int:
@@ -663,9 +738,140 @@ def run_self_test(repo_root: Path) -> int:
             print(f"  - {item}")
         return 1
 
+    # Inline regression checks (built on minimal valid Essay Flow HTML skeleton)
+    valid_skeleton = """<!DOCTYPE html>
+<html lang="en" data-layout="essay-flow">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    :root {
+      --bg: #ffffff; --bg-subtle: #f7f7f5; --bg-stage: #fafaf8;
+      --ink: #171715; --ink-secondary: #4e4e48; --ink-muted: #64645c;
+      --border: #e5e5df; --border-strong: #c8c8be;
+      --blue: #006ba6; --blue-bg: #eef6fb;
+      --green: #007554; --green-bg: #edf8f4;
+      --orange: #945700; --orange-bg: #fdf6e9; --orange-stroke: #c97a00;
+      --red: #b84200; --red-bg: #fdf1ec;
+      --serif: "Iowan Old Style", Georgia, "Songti SC", serif;
+      --sans: -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+      --mono: ui-monospace, Menlo, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .col { max-width: 660px; }
+    .num { font-variant-numeric: tabular-nums; }
+    @media (min-width: 1080px) { .col { margin-left: 80px; } }
+    @media print { .controls { display: none; } }
+  </style>
+</head>
+<body>
+  <main class="col">
+    <div id="stage"></div>
+    <section id="ctrl">
+      <span id="readout" class="num">0</span>
+      <input id="slider" type="range" min="0" max="10" value="5" />
+    </section>
+  </main>
+  <script>__SCRIPT__</script>
+</body>
+</html>"""
+
+    # Regression 5a: .oninput = safeFn with an unrelated later function must pass
+    checks_run += 1
+    html_5a = valid_skeleton.replace(
+        "__SCRIPT__",
+        """
+        const slider = document.getElementById('slider');
+        const readout = document.getElementById('readout');
+        function safeFn() { readout.textContent = slider.value; }
+        slider.oninput = safeFn;
+        function unrelatedReset() { document.body.innerHTML = ''; }
+        """,
+    )
+    res_5a = check_html_text(html_5a, label="regression-oninput-safeFn", layout="essay-flow")
+    if not res_5a["passed"]:
+        test_failures.append(f"regression-oninput-safeFn unexpectedly failed: {res_5a['failures']}")
+
+    # Regression 5b: 2-hop addEventListener('input', onSlide) calling wipe() must fail
+    checks_run += 1
+    html_5b = valid_skeleton.replace(
+        "__SCRIPT__",
+        """
+        const slider = document.getElementById('slider');
+        function wipe() { document.body.innerHTML = '<p>wiped</p>'; }
+        function onSlide() { wipe(); }
+        slider.addEventListener('input', onSlide);
+        """,
+    )
+    res_5b = check_html_text(html_5b, label="regression-2hop-input", layout="essay-flow")
+    fails_5b: List[str] = res_5b["failures"]  # type: ignore[assignment]
+    if res_5b["passed"] or not any(f.startswith("layout_and_slider_hygiene:") for f in fails_5b):
+        test_failures.append(f"regression-2hop-input should have failed layout_and_slider_hygiene: {fails_5b}")
+
+    # Regression 5c: innerHTML with inline CSS semicolons before <input type="range"> must fail
+    checks_run += 1
+    html_5c = valid_skeleton.replace(
+        "__SCRIPT__",
+        """
+        const slider = document.getElementById('slider');
+        const stage = document.getElementById('stage');
+        slider.addEventListener('input', () => {
+          stage.innerHTML = '<div style="padding:8px; color:#171715"><input type="range" value="1" /></div>';
+        });
+        """,
+    )
+    res_5c = check_html_text(html_5c, label="regression-innerhtml-semicolon", layout="essay-flow")
+    fails_5c: List[str] = res_5c["failures"]  # type: ignore[assignment]
+    if res_5c["passed"] or not any(f.startswith("layout_and_slider_hygiene:") for f in fails_5c):
+        test_failures.append(f"regression-innerhtml-semicolon should have failed layout_and_slider_hygiene: {fails_5c}")
+
+    # Regression 8a: final :root CSS variable without trailing semicolon must pass
+    checks_run += 1
+    html_8a = valid_skeleton.replace(
+        "--ease-out: cubic-bezier(0.23, 1, 0.32, 1);",
+        "--ease-out: cubic-bezier(0.23, 1, 0.32, 1)",
+    ).replace("__SCRIPT__", "const slider = document.getElementById('slider');")
+    res_8a = check_html_text(html_8a, label="regression-root-no-trailing-semi", layout="essay-flow")
+    if not res_8a["passed"]:
+        test_failures.append(f"regression-root-no-trailing-semi unexpectedly failed: {res_8a['failures']}")
+
+    # Regression 8b: JS `const id = 'typoId'` must NOT mask a missing DOM ID
+    checks_run += 1
+    html_8b = valid_skeleton.replace(
+        "__SCRIPT__",
+        """
+        const id = 'typoId';
+        const missing = document.getElementById('typoId');
+        """,
+    )
+    res_8b = check_html_text(html_8b, label="regression-js-id-var-mask", layout="essay-flow")
+    fails_8b: List[str] = res_8b["failures"]  # type: ignore[assignment]
+    if res_8b["passed"] or not any(f.startswith("dom_id_integrity:") for f in fails_8b):
+        test_failures.append(f"regression-js-id-var-mask should have failed dom_id_integrity: {fails_8b}")
+
+    # Regression 8c: HTML tag id="..." inside JS template markup still resolves
+    checks_run += 1
+    html_8c = valid_skeleton.replace(
+        "__SCRIPT__",
+        """
+        const stage = document.getElementById('stage');
+        stage.innerHTML = '<div class="box" id="dynPanel">ok</div>';
+        const dyn = document.getElementById('dynPanel');
+        """,
+    )
+    res_8c = check_html_text(html_8c, label="regression-js-template-dom-id", layout="essay-flow")
+    if not res_8c["passed"]:
+        test_failures.append(f"regression-js-template-dom-id unexpectedly failed: {res_8c['failures']}")
+
+    if test_failures:
+        print("SEAM 2 SELF-TEST FAILED:")
+        for item in test_failures:
+            print(f"  - {item}")
+        return 1
+
     print(
         f"SEAM 2 SELF-TEST PASSED ({checks_run}/{checks_run} checks green: "
-        f"{len(starter_templates)} starter templates + {len(expected_negatives)} negative fixtures)"
+        f"{len(starter_templates)} starter templates + {len(expected_negatives)} negative fixtures + "
+        f"{checks_run - len(starter_templates) - len(expected_negatives)} regression checks)"
     )
     return 0
 
@@ -681,8 +887,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         default="auto",
         help="Layout contract to verify (default: auto)",
     )
+    default_root = Path(__file__).resolve().parent.parent
     parser.add_argument("--self-test", action="store_true", help="Run starter template & negative fixture self-test")
-    parser.add_argument("--root", type=Path, default=Path.cwd(), help="Repository root for --self-test")
+    parser.add_argument("--root", type=Path, default=default_root, help="Repository root for --self-test")
 
     args = parser.parse_args(argv)
     if args.self_test:
@@ -692,11 +899,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.print_help()
         return 2
 
-    if not args.file.exists():
-        print(f"FAIL | file not found: {args.file}")
+    try:
+        res = check_html_file(args.file, layout=args.layout)
+    except OSError as exc:
+        print(f"FAIL | cannot read file '{args.file}': {exc.strerror or exc}")
         return 1
-
-    res = check_html_file(args.file, layout=args.layout)
     status = "PASS" if res["passed"] else "FAIL"
     print(f"{status} | layout={res['layout']} | file={res['file']}")
     for fail in res["failures"]:  # type: ignore[union-attr]

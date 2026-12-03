@@ -1,4 +1,4 @@
-# Seam 1 Scenarios: Stage 0–2 Competency Gates, Scaffold Fading, Earned Term Promotion & Pull-Based Spaced Review (Ticket 03)
+# Seam 1 Scenarios: Stage 0–2 Competency Gates, Scaffold Fading, Earned Term Promotion & Pull-Based Spaced Review
 
 Modular multi-turn behavioral scenarios validating per-sub-module **Observable Competency Gate** tracking & skip-ahead, Stage 2–3 scaffold/analogy fading against **Expertise Reversal**, Stage 2 **Brain-First Check** + 2-stall protective fallback, zero-tolerance earned-only **Term Promotion** (`[INV-EARNED-PROMOTION]`) vs. `In-Flight Candidates` (cap 3–5), confusable-pair interleaved discrimination drills (`J-Cut` vs. `L-Cut`, `Idempotency` vs. `Retry`), and pull-based misconception spaced review (`Status` + `Next Check`).
 
