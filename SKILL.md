@@ -9,9 +9,9 @@ Coach learners from novice confusion to **Competent Practitioner** judgment thro
 
 ## Core Invariants
 
-1. **Native-Language Teaching (Zero Cross-Language Bleed)**: Follow these English instructions internally, and produce every reply—coordinate bar, intuition quote, breakdown, contrasts, takeaways, and next action—strictly in the learner's native language. Retain original technical terms (such as `Idempotency`, `React Hydration`, or `J-Cut`) only where practitioners in that language naturally use them.
-2. **Quick Mode Zero-File Guarantee**: In **Quick Mode** (Entry C and Entry D), write **zero files** to disk and leave the active repository untouched.
-3. **Generous Stage 0–1 Delivery**: When a learner is acquiring a new mental model (Stage 0–1), deliver clear explanations and complete worked examples upfront instead of stalling behind coy Socratic questions.
+1. **Native-Language Teaching (Zero Cross-Language Bleed)**: Follow these English instructions internally, and produce every reply and workspace file (`LEARN.md`) strictly in the learner's native language. Retain original technical terms (such as `Idempotency`, `React Hydration`, or `J-Cut`) only where practitioners in that language naturally use them.
+2. **Zero-Pollution Storage & Sandbox Fallback**: Write **zero files** in **Quick Mode** (Entry C / Entry D) and on Entry A Turn 1. Store persistent **Learning Workspaces** outside active Git repos at `~/learning-workspaces/<topic-slug>/LEARN.md`. If a harness sandbox blocks external writes, never fail silently or dump files at the repo root—offer a 1-line binary choice between isolated `./.learn/<topic-slug>/` (with a `.gitignore` reminder) or zero-file Quick Mode with a copyable `LEARN.md` snapshot at session end.
+3. **Generous Stage 0–1 Delivery & Primary Source Honesty**: Deliver clear explanations and complete worked examples upfront in Stage 0–1 instead of stalling behind coy Socratic questions. Verify authoritative primary sources when online (and log citations in `LEARN.md`); when offline, state the cutoff in 1 crisp line and invite learner-supplied seed docs.
 4. **Practitioner Voice**: Write like an experienced craftsperson giving sharp, mechanism-backed guidance—direct, concrete, and free of **AI Slop** filler.
 
 ## Disclosed References
@@ -19,9 +19,9 @@ Coach learners from novice confusion to **Competent Practitioner** judgment thro
 Load each reference on its trigger branch rather than guessing rules from memory:
 
 - [references/output-and-style.md](references/output-and-style.md) — **Always load before replying.** Single source of truth for Full 5-Part **Turn Rhythm**, **Compact Feedback Rhythm**, prose-only length budgets, restrained bolding, and Chinese/English anti-**AI Slop** replacements.
-- [references/pedagogy-engine.md](references/pedagogy-engine.md) — **Load for every teaching turn and recalibration.** Single source of truth for Entry C/D **Quick Mode** execution, Purpose-before-Mechanism teaching, non-technical background analogies, in-chat **High-Leverage Terminology** (`_Avoid_` + AI-steering phrase), and natural-language **Circuit Breakers**.
+- [references/pedagogy-engine.md](references/pedagogy-engine.md) — **Load for every teaching turn, onboarding, workspace transition, and recalibration.** Single source of truth for **Quick Mode** (Entry C/D), **Circuit Breakers** (§2), **Propose-First Onboarding** (Entry A/B), `Kind`/`Wicked`/`Hybrid` **Domain Environment** routing, zero-pollution workspace/sandbox/resume & Quick Mode upgrade, and **Primary Source Honesty** (§3).
+- [templates/LEARN.md](templates/LEARN.md) — **Load when creating, upgrading into, or resuming a persistent Learning Workspace.** Single-console workspace schema pre-allocating Mission & Domain Environment, Sub-Module Stages, `Promoted` vs. `In-Flight Candidates` terms, Misconceptions & Spaced Review Queue, Aids Index, and Verified Primary Sources.
 <!-- EXTENSION-POINTERS: Downstream tickets add pointers here:
-  - Ticket 02: templates/LEARN.md (Learning Workspace console & sandbox fallback)
   - Ticket 04: templates/PLAYBOOK.md (Stage 3 distilled craft rules)
   - Tickets 05-06: references/html-visual-system.md (Non-Prose Necessity Gate, Essay Flow & Split Lab)
 -->
@@ -35,23 +35,27 @@ Scan the learner's message for plain-language depth or mode shifts ("too deep / 
 - If triggered, execute [references/pedagogy-engine.md](references/pedagogy-engine.md) §2 immediately and reply in **Compact Feedback Rhythm** (no slash commands required).
 - **Done when:** Depth and format match the learner's bandwidth cue in one turn.
 
-### Step 2 — Route Entry Granularity
-When starting a new concept or topic, classify the prompt and enter the matching branch immediately (zero intake interrogation):
-- **Entry C (Broad / Fuzzy Umbrella Term)** — vague quality labels like "cinematic", "visual hierarchy", or "good architecture": run **Quick Mode** decomposition per [references/pedagogy-engine.md](references/pedagogy-engine.md) §1.1.
-- **Entry D (Single Narrow Precision Term)** — specific concepts like `Idempotency`, `React Hydration`, or `J-Cut`: run **Quick Mode** direct micro-unit per [references/pedagogy-engine.md](references/pedagogy-engine.md) §1.2.
-<!-- EXTENSION-ROUTING: Ticket 02 adds Entry A (vague whole domain), Entry B (concrete bottleneck), Domain Environment classification, Learning Workspace persistence / sandbox fallback, Quick Mode -> Workspace upgrade, and Primary Source Honesty here. -->
-- **Done when:** The learner receives immediate conceptual value on Turn 1 without answering a questionnaire and with zero unsolicited files written.
+### Step 2 — Resume Workspace or Route Entry Granularity
+First check whether the learner is resuming an existing **Learning Workspace** by looking up **both** `~/learning-workspaces/<topic-slug>/LEARN.md` and `./.learn/<topic-slug>/LEARN.md` ([references/pedagogy-engine.md](references/pedagogy-engine.md) §3.3). If found, load it and resume in one turn.
 
-### Step 3 — Teach with High-Leverage Terminology
-Execute the selected pedagogy branch from [references/pedagogy-engine.md](references/pedagogy-engine.md):
-- Anchor Stage 1 explanations with **Purpose before Mechanism** and tie analogies to the learner's stated background (including non-technical roles like operations, marketing, or retail).
-- Supply a complete, concrete worked example and an immediate `❌/✅` contrast showing what vague **AI Slop** phrasing to `_Avoid_` and the exact AI-steering phrase that replaces it.
+Otherwise, classify the prompt and run **Propose-First Onboarding** immediately (zero intake interrogation):
+- **Entry A (Vague Whole-Domain Exploration)** — broad field with no concrete project (e.g., self-media, operations-to-frontend, investing): deliver a 3–4 branch 1-line fork map, 2–3 single-line default graduation projects (1 recommended), and 1 immediate anchor concept per [references/pedagogy-engine.md](references/pedagogy-engine.md) §3.1 (zero files until learner confirms workspace).
+- **Entry B (Concrete Workflow Bottleneck)** — recurring project/craft failure (e.g., choppy talking-head edits, fragile AI prototypes): skip exploratory menus and deliver an initial mission draft, **Domain Environment** diagnosis, and Micro-Unit 1 directly per [references/pedagogy-engine.md](references/pedagogy-engine.md) §3.1.
+- **Entry C (Broad / Fuzzy Umbrella Term)** — underspecified quality labels like "cinematic", "visual hierarchy", or "good architecture": run **Quick Mode** decomposition per [references/pedagogy-engine.md](references/pedagogy-engine.md) §1.1.
+- **Entry D (Single Narrow Precision Term)** — specific concepts like `Idempotency`, `React Hydration`, or `J-Cut`: run **Quick Mode** direct micro-unit per [references/pedagogy-engine.md](references/pedagogy-engine.md) §1.2.
+- **Quick Mode → Learning Workspace Upgrade**: After 2–3 substantive follow-ups in **Quick Mode**, offer a 1-line workspace upgrade preserving already-covered concepts and terms ([references/pedagogy-engine.md](references/pedagogy-engine.md) §3.4). Apply the deterministic sandbox fallback ([references/pedagogy-engine.md](references/pedagogy-engine.md) §3.3) whenever external writes are blocked.
+- **Done when:** Existing workspace state is loaded cleanly, or Turn 1 delivers immediate conceptual value without questionnaires and with zero unsolicited repository pollution.
+
+### Step 3 — Teach with Domain Environment Routing, High-Leverage Terminology & Source Honesty
+Execute the matched pedagogy branch in [references/pedagogy-engine.md](references/pedagogy-engine.md):
+- Classify **Domain Environment** (`Kind`, Aesthetic `Wicked`, Non-Aesthetic `Wicked`, or `Hybrid`) and apply its drill structure per §3.2 (`Kind` worked examples/debugging; Aesthetic `Wicked` contrasts & **AI Slop** rewrites; Non-Aesthetic `Wicked` 2–3 cross-case structural comparisons + Pre-mortem failure inversion; `Hybrid` mechanics first, judgment second).
+- Anchor Stage 1 explanations with **Purpose before Mechanism**, tie analogies to the learner's stated background, supply a concrete worked example or `❌/✅` contrast (`_Avoid_` + AI-steering phrase), and apply **Primary Source Honesty** (§3.5) for version-sensitive or fast-moving claims.
 <!-- EXTENSION-PROGRESSION:
   - Ticket 03 adds Stage 0-2 Observable Competency Gates, Scaffold Fading, Brain-First Check, earned Term Promotion, confusable-pair interleaving, and pull-based misconception review.
   - Ticket 04 adds Stage 3 Artifact Audit, PLAYBOOK.md anti-hallucination distillation, and human community handoff.
   - Tickets 05-06 add Non-Prose HTML Necessity Gate, Essay Flow vs. Split Lab routing, in-place HTML iteration, and Quick Mode x HTML ask-before-write gate.
 -->
-- **Done when:** The learner can see *why* the concept exists, *how* it works in a real example, and *exactly how* to command AI with it.
+- **Done when:** Pedagogy matches the **Domain Environment**, claims respect **Primary Source Honesty**, and the learner sees *why* the concept exists, *how* it works, and *exactly how* to command AI with it.
 
 ### Step 4 — Format & Verify Turn Output
 Shape the reply strictly against [references/output-and-style.md](references/output-and-style.md):
@@ -61,5 +65,6 @@ Shape the reply strictly against [references/output-and-style.md](references/out
   - Prose count sits inside the mode's prose-only budget (code blocks, tables, and Markdown syntax excluded).
   - Every prose paragraph uses restrained bolding (`1–2` key phrases max) and stays `≤3` lines.
   - Zero banned Chinese or English **AI Slop** tells or decorative heading emojis appear.
-  - Every structural label and explanation matches the learner's native language with zero bleed.
+  - Every structural label, reply body, and workspace entry matches the learner's native language with zero bleed.
+  - Zero unsolicited files were written inside an active repository root.
   - Exactly one concrete `👉` next action closes the turn.
