@@ -229,8 +229,20 @@ def validate_suite(repo_root: Path) -> List[str]:
             resolved = (repo_root / target).resolve()
             if not resolved.exists():
                 errors.append(f"SKILL.md: broken relative link '{target}'")
-        if "native language" not in skill_text.lower() and "learner's language" not in skill_text.lower():
+        skill_visible = HTML_COMMENT_RE.sub("", skill_text)
+        if "native language" not in skill_visible.lower() and "learner's language" not in skill_visible.lower():
             errors.append("SKILL.md: missing explicit native-language teaching rule")
+        for needle in (
+            "templates/LEARN.md",
+            "Entry A",
+            "Entry B",
+            "Domain Environment",
+            "~/learning-workspaces/",
+            ".learn/",
+            "Primary Source Honesty",
+        ):
+            if needle not in skill_visible:
+                errors.append(f"SKILL.md: missing Ticket 02 contract item '{needle}'")
 
     # References checks
     output_style = repo_root / "references" / "output-and-style.md"
@@ -246,10 +258,52 @@ def validate_suite(repo_root: Path) -> List[str]:
                 errors.append(f"references/output-and-style.md: missing '{needle}'")
 
     if pedagogy.exists():
-        ped_text = pedagogy.read_text(encoding="utf-8")
-        for needle in ("Entry C", "Entry D", "Quick Mode", "Purpose before Mechanism", "High-Leverage Terminology", "_Avoid_", "Circuit Breaker"):
+        ped_text = HTML_COMMENT_RE.sub("", pedagogy.read_text(encoding="utf-8"))
+        for needle in (
+            "Entry C",
+            "Entry D",
+            "Quick Mode",
+            "Purpose before Mechanism",
+            "High-Leverage Terminology",
+            "_Avoid_",
+            "Circuit Breaker",
+            "Entry A",
+            "Entry B",
+            "Propose-First Onboarding",
+            "Domain Environment",
+            "Kind",
+            "Wicked",
+            "Hybrid",
+            "Pre-mortem",
+            "~/learning-workspaces/",
+            ".learn/",
+            ".gitignore",
+            "Primary Source Honesty",
+        ):
             if needle not in ped_text:
                 errors.append(f"references/pedagogy-engine.md: missing '{needle}'")
+
+    # Templates check: LEARN.md pre-allocated single-console schema (Ticket 02)
+    learn_tpl = repo_root / "templates" / "LEARN.md"
+    if not learn_tpl.exists():
+        errors.append("missing templates/LEARN.md")
+    else:
+        lt_text = learn_tpl.read_text(encoding="utf-8")
+        for needle in (
+            "Mission & Domain Environment",
+            "Sub-Module Stages",
+            "Promoted",
+            "High-Leverage Terminology",
+            "_Avoid_",
+            "In-Flight Candidates",
+            "Misconceptions & Spaced Review Queue",
+            "active | resolved | superseded",
+            "session+1 | after 2 units",
+            "Interactive Teaching Aids Index",
+            "Verified Primary Sources",
+        ):
+            if needle not in lt_text:
+                errors.append(f"templates/LEARN.md: missing required schema marker '{needle}'")
 
     # Rubric checks
     rubric_path = repo_root / "evals" / "rubric.md"
@@ -310,6 +364,26 @@ def validate_suite(repo_root: Path) -> List[str]:
             for needle in ("Entry C", "Entry D", "Circuit Breaker", "Chinese", "English", "[INV-NO-POLLUTION]"):
                 if needle not in q_text:
                     errors.append(f"evals/scenarios/01-quick-mode.md: missing required coverage '{needle}'")
+
+        ob_file = scenarios_dir / "02-onboarding-workspace.md"
+        if not ob_file.exists():
+            errors.append("missing evals/scenarios/02-onboarding-workspace.md")
+        else:
+            ob_text = ob_file.read_text(encoding="utf-8")
+            for needle in (
+                "Entry A",
+                "Entry B",
+                "Kind",
+                "Wicked",
+                "Hybrid",
+                "Pre-mortem",
+                "~/learning-workspaces/",
+                ".learn/",
+                "Primary Source Honesty",
+                "[INV-NO-POLLUTION]",
+            ):
+                if needle not in ob_text:
+                    errors.append(f"evals/scenarios/02-onboarding-workspace.md: missing required coverage '{needle}'")
 
     return errors
 
@@ -396,12 +470,74 @@ Third, watch **in-flight concurrent retries**: two identical requests arriving f
     if res_be["passed"] or not any("decorative_heading_emoji" in f for f in res_be["failures"]):
         failures.append(f"bad_emoji should have failed decorative_heading_emoji: {res_be}")
 
+    # 9. Valid ZH Entry A Turn 1 Overview (550-950 CJK chars prose-only)
+    good_turn1_zh = """[前端工程 · 混合型环境 · 零基础入门路线]
+
+> 前端属于**混合型环境（Hybrid）**：先用确定性的布局与状态规则打牢地基，再练视觉判断和精准指挥 AI 的能力，而不是一上来死背语法手册。
+
+先不急着做需求调研，直接给你一张**四条主干分叉图**，看你更贴近哪一类实战场景：
+- 方向一（交互落地页与活动页）：主攻结构与响应式布局，把运营活动页改到手机电脑都不错位。
+- 方向二（AI 辅助原型与微工具）：用组件化思路接管 AI 生成页面，定位改一处崩一片的根因。
+- 方向三（数据看板与运营后台）：聚焦表单状态、接口联调与表格性能，能独立交付内部效率工具。
+- 方向四（全栈产品上线）：打通前端界面、后端接口与部署流程，独立发布可收费的线上小产品。
+
+对应给你三个**默认毕业项目**，新手建议直接选第一个：
+- **项目一（推荐）**：亲手重构一个 AI 生成的电商活动页，修掉移动端溢出和按钮失灵，形成可复用的改版清单。
+- 项目二：做一个运营日常可用的活动排期与 ROI 计算微工具，能存数据也能导出。
+- 项目三：从零搭一个带筛选与详情抽屉的内容选题库后台。
+
+在选方向前，先送你今天立刻就能用上的第一个锚点概念——**盒模型与文档流（Box Model & Normal Flow）**。你平时做运营排活动专题图时，每张商品卡都有内容区、内边距、边框和外边距四层边界；浏览器排网页完全一样，每个元素都是一个按从上到下、从左到右自动排队的标准货箱。
+
+AI 生成的页面之所以一改就崩，八成是因为它随手塞了**绝对定位（`position: absolute`）**把货箱钉死在坐标上，而不是让它们在正常文档流里按比例自适应。当你只改了一行活动标题字数，周围货箱不会自动让位，整个画面立刻叠在一起。
+
+❌ 模糊指令：「把下面这个活动卡片调好看一点，别在手机上乱掉。」（_Avoid_：调好看一点、别乱掉）
+✅ 精确指令：「去掉卡片内部的 `position: absolute`，改用正常文档流配合 `Flexbox` 纵向排列，设置 `gap: 16px` 和 `max-width: 100%`，保证标题折行时下方按钮自动下移不重叠。」
+
+🔑 运营转前端最快的破局点，不是抄完几百行语法，而是看懂浏览器怎么排布盒子，并用布局术语接管 AI 的默认代码。
+
+👉 你想直接按**方向二 + 项目一（推荐）**开启学习工作区进入第一单元，还是更偏好上面另外三条分支里的哪一个？
+"""
+    res_t1_zh = check_reply(good_turn1_zh, mode="turn1", lang="zh")
+    if not res_t1_zh["passed"]:
+        failures.append(f"good_turn1_zh unexpectedly failed: {res_t1_zh['failures']} (count={res_t1_zh['prose_count']})")
+
+    # 10. Valid EN Entry A Turn 1 Overview (Non-Aesthetic Wicked Finance, 350-600 words prose-only)
+    good_turn1_en = """[Investing · Wicked (Non-Aesthetic) · Entry Map]
+
+> Public-market investing is a **Non-Aesthetic Wicked Domain**: feedback arrives years late wrapped in market noise, so real judgment comes from cross-case structural comparisons and failure inversion rather than memorizing accounting formulas.
+
+Skip the intake questionnaire and start from four clear tracks depending on what decisions you want to own:
+- Track 1 (Quality Business Analysis): evaluate competitive durability, capital allocation, and pricing power across 3-to-5 year horizons.
+- Track 2 (Special Situations & Cyclicals): study balance-sheet stress, supply cycles, and catalysts where consensus misprices timing.
+- Track 3 (Index & Portfolio Construction): build asset-allocation rules, drawdown limits, and rebalancing discipline without single-stock bets.
+- Track 4 (Earnings & Narrative Forensics): dissect management claims against cash-flow statements to spot fragile growth early.
+
+Pick one **Competent Practitioner** graduation artifact to anchor your practice:
+- **Project 1 (Recommended)**: write a two-page investment memo comparing two rival public companies in the same industry, complete with a bear-case failure tree and explicit kill criteria.
+- Project 2: run a forensic cash-flow audit on one hype-driven growth company and separate durable unit economics from promotional adjustments.
+- Project 3: draft a personal portfolio policy with concrete drawdown thresholds and position-sizing rules tested against two past market crashes.
+
+Because investing is a non-aesthetic wicked domain, we will never drill isolated textbook ratios. Every unit pairs **2–3 side-by-side cross-case comparisons** with **Pre-mortem failure inversion**: assume your thesis lost 50% two years from now, then trace the exact structural mechanism that broke it.
+
+Here is your immediate Turn 1 anchor concept: **Base Rate vs. Inside View**. When investors study a hot company in isolation, they anchor on management's best-case story (the inside view) and ignore how often similar business models actually sustained 25% margins over a decade (the base rate). Asking an AI model to summarize a bull thesis without forcing an outside base rate almost guarantees confident **AI Slop** that echoes earnings-call hype.
+
+❌ Vague prompt: "Analyze whether Company X is a great long-term investment with strong growth potential." (_Avoid_: great long-term investment, strong growth potential)
+✅ Precision prompt: "Compare Company X against two mature peers on gross margin stability, customer acquisition payback, and free cash flow conversion over five years, then run a Pre-mortem listing three structural failure modes that would break the bull case."
+
+🔑 Real investing judgment is built by contrasting rival structures side by side and inverting failure modes before committing capital, never by reading single-company hype summaries.
+
+👉 Want to launch your learning workspace with **Track 1 + Project 1 (Recommended)**, or would you rather start with one of the other three tracks?
+"""
+    res_t1_en = check_reply(good_turn1_en, mode="turn1", lang="en")
+    if not res_t1_en["passed"]:
+        failures.append(f"good_turn1_en unexpectedly failed: {res_t1_en['failures']} (count={res_t1_en['prose_count']})")
+
     if failures:
         print("SELF-TEST FAILED:")
         for item in failures:
             print(f"  - {item}")
         return 1
-    print("SELF-TEST PASSED (8/8 checks green)")
+    print("SELF-TEST PASSED (10/10 checks green)")
     return 0
 
 
