@@ -67,8 +67,8 @@ Modular behavioral scenarios validating Entry A & Entry B **Propose-First Onboar
 
 ---
 
-## S08: Primary Source Honesty (Online Citation & Offline Cutoff) + `Kind` Domain Routing
-- **Domain Environment:** Kind
+## S08: Primary Source Honesty (Online Citation & Offline Cutoff) — Next.js Caching (`Kind`) & Self-Media Growth (`Wicked`)
+- **Domain Environment:** Kind (Cond A: Frontend/Backend Caching) + Wicked (Cond B: Self-Media Growth)
 - **Granularity:** Lifecycle
 - **Language:** Bilingual (zh + en)
 - **Expected Rhythm & Mode:** `micro_stage01` (Full 5-Part Turn Rhythm, `220–570` English words / `350–900` CJK chars)

@@ -784,6 +784,74 @@ def validate_suite(repo_root: Path) -> List[str]:
                 if needle not in pb_sc_text:
                     errors.append(f"evals/scenarios/04-stage3-playbook.md: missing required coverage '{needle}'")
 
+        h1_sc = scenarios_dir / "05-html-essay-restraint.md"
+        if not h1_sc.exists():
+            errors.append("missing evals/scenarios/05-html-essay-restraint.md")
+        else:
+            h1_text = h1_sc.read_text(encoding="utf-8")
+            for needle in ("Essay Flow", "check_html_aid.py", "[INV-NO-POLLUTION]"):
+                if needle not in h1_text:
+                    errors.append(f"evals/scenarios/05-html-essay-restraint.md: missing required coverage '{needle}'")
+
+        h2_sc = scenarios_dir / "06-html-split-persistence.md"
+        if not h2_sc.exists():
+            errors.append("missing evals/scenarios/06-html-split-persistence.md")
+        else:
+            h2_text = h2_sc.read_text(encoding="utf-8")
+            for needle in ("Split Lab", "check_html_aid.py", "in-place", "[INV-NO-POLLUTION]"):
+                if needle not in h2_text:
+                    errors.append(f"evals/scenarios/06-html-split-persistence.md: missing required coverage '{needle}'")
+
+        expected_sids = [f"S{i:02d}" for i in range(1, 15)]
+        missing_sids = [sid for sid in expected_sids if sid not in seen_ids]
+        if missing_sids:
+            errors.append(f"evals/scenarios/: missing required scenario IDs {', '.join(missing_sids)}")
+        if total_scenarios != 14:
+            errors.append(f"evals/scenarios/: expected exactly 14 scenarios (S01-S14), found {total_scenarios}")
+
+    # Master scenarios index (Ticket 07)
+    scenarios_index = repo_root / "evals" / "scenarios.md"
+    if not scenarios_index.exists():
+        errors.append("missing evals/scenarios.md")
+    else:
+        si_text = scenarios_index.read_text(encoding="utf-8")
+        for sid in [f"S{i:02d}" for i in range(1, 15)]:
+            if sid not in si_text:
+                errors.append(f"evals/scenarios.md: missing index entry for '{sid}'")
+        for fname in (
+            "scenarios/01-quick-mode.md",
+            "scenarios/02-onboarding-workspace.md",
+            "scenarios/03-progression-review.md",
+            "scenarios/04-stage3-playbook.md",
+            "scenarios/05-html-essay-restraint.md",
+            "scenarios/06-html-split-persistence.md",
+        ):
+            if fname not in si_text:
+                errors.append(f"evals/scenarios.md: missing link to '{fname}'")
+
+    # Benchmark results report (Ticket 07)
+    results_path = repo_root / "evals" / "results.md"
+    if not results_path.exists():
+        errors.append("missing evals/results.md")
+    else:
+        res_text = results_path.read_text(encoding="utf-8")
+        for sid in [f"S{i:02d}" for i in range(1, 15)]:
+            if sid not in res_text:
+                errors.append(f"evals/results.md: missing per-scenario score row for '{sid}'")
+        for needle in (
+            "Baseline",
+            "zsh-learn",
+            ">= 90",
+            "+35",
+            "[INV-NO-POLLUTION]",
+            "[INV-EARNED-PROMOTION]",
+            "[INV-NO-FABRICATED-WHY]",
+            "Seam 2",
+            "check_html_aid.py",
+        ):
+            if needle not in res_text:
+                errors.append(f"evals/results.md: missing required benchmark marker '{needle}'")
+
     return errors
 
 

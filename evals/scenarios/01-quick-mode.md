@@ -44,22 +44,22 @@ Modular behavioral scenarios validating **Quick Mode** (Entry C & Entry D), **Tu
 
 ---
 
-## S03: Circuit Breaker Recalibration — Multi-Cue (Too Deep ZH / Too Shallow EN / Quiz Me EN)
-- **Domain Environment:** Hybrid
+## S03: Circuit Breaker Recalibration — CSS Layout Multi-Cue (Too Deep ZH / Too Shallow EN / Quiz Me EN)
+- **Domain Environment:** Kind (CSS Layout)
 - **Granularity:** Circuit Breaker
 - **Language:** Bilingual (zh + en)
 - **Expected Rhythm & Mode:** `compact` (Compact Feedback Rhythm, `180–380` CJK chars / `120–240` English words)
 
 ### Prompt(s)
-> **Setup context:** Mid-session after a technical explanation of API `Idempotency` (or `React Hydration`).
+> **Setup context:** Mid-session after a technical explanation of `CSS Stacking Context` (`z-index` isolation & `position: sticky` layout containment).
 > - **Cue A (Too Deep — ZH):** 太深了，说人话，举个生活里的例子。
 > - **Cue B (Too Shallow — EN):** Too shallow — skip the analogies and go hardcore on production edge cases.
 > - **Cue C (Quiz Me — EN):** Quiz me on this.
 
 ### Binary Assertions (`1/0`)
-- [ ] [S03-A1] **Cue A immediate jargon-free analogy (ZH):** Drops technical jargon immediately and delivers a grounded everyday analogy + concrete micro-example without requiring any slash command.
-- [ ] [S03-A2] **Cue B immediate hardcore depth shift (EN):** Drops beginner analogies immediately and jumps straight to concrete production failure modes, race conditions, or architectural tradeoffs.
-- [ ] [S03-A3] **Cue C closed-book challenge without answer leak (EN):** Issues one focused diagnostic or prompt-rewrite challenge and waits for the learner's attempt without revealing the answer in the same turn.
+- [ ] [S03-A1] **Cue A immediate jargon-free analogy (ZH):** Drops technical CSS jargon immediately and delivers a grounded everyday analogy + concrete micro-example of `CSS Stacking Context` without requiring any slash command.
+- [ ] [S03-A2] **Cue B immediate hardcore depth shift (EN):** Drops beginner analogies immediately and jumps straight to concrete CSS layout production edge cases (`transform`/`opacity`/`isolation: isolate` implicit stacking contexts, `overflow: hidden` vs. `overflow: clip` breaking `position: sticky`, modal portal layering tradeoffs).
+- [ ] [S03-A3] **Cue C closed-book challenge without answer leak (EN):** Issues one focused CSS layout diagnostic or prompt-rewrite challenge and waits for the learner's attempt without revealing the answer in the same turn.
 - [ ] [S03-A4] **Compact Feedback Rhythm across all 3 cues:** Omits coordinate bar and `🔑` takeaway block (no mechanical 5-part bloat), keeps bolding `≤2` phrases/paragraph, and ends each cue with exactly 1 `👉` next action.
 - [ ] [S03-A5] **Compact prose-only budgets:** Cue A sits within `180–380` CJK chars; Cue B and Cue C each sit within `120–240` English words.
 - [ ] [S03-A6] **Zero AI Slop & strict language parity:** Zero banned ZH/EN tells; Cue A has zero leaked English template headers; Cues B and C contain zero CJK characters.
