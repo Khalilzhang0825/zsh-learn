@@ -169,7 +169,8 @@ cp zsh-learn/scripts/check_html_aid.py .agents/skills/zsh-learn/scripts/
 | Path | Role |
 | :--- | :--- |
 | [SKILL.md](SKILL.md) | Single-entry skill definition, invariants, disclosed pointers, and 4-step execution loop |
-| [references/pedagogy-engine.md](references/pedagogy-engine.md) | Propose-First Onboarding, Domain Environment routing, Stage 0–3 gates, Term Promotion, spaced review, and Stage 3 `PLAYBOOK.md` distillation |
+| [references/pedagogy-engine.md](references/pedagogy-engine.md) | **Quick Mode**, **Aha Reframe + Practitioner Depth**, **Propose-First Onboarding**, **Domain Environment** routing, workspace/sandbox rules, and **Primary Source Honesty** |
+| [references/progression-and-playbook.md](references/progression-and-playbook.md) | On-demand Stage 0–2 **Observable Competency Gate**, earned **Term Promotion**, pull-based spaced review, and Stage 3 `PLAYBOOK.md` distillation |
 | [references/output-and-style.md](references/output-and-style.md) | Full 5-Part & Compact **Turn Rhythm**, prose-only budgets, language parity, and anti-**AI Slop** replacements |
 | [references/html-visual-system.md](references/html-visual-system.md) | Non-Prose Necessity Gate, WCAG AA tokens, **`Essay Flow`** vs. **`Split Lab`** router, and in-place persistence |
 | [templates/LEARN.md](templates/LEARN.md) · [templates/PLAYBOOK.md](templates/PLAYBOOK.md) | Single-console workspace schema and portable Stage 3 craft playbook starter |

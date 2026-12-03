@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 
-# --- Prose-only length budgets (spec.md §4) ---
+# --- Prose-only length budgets (calibrated for high-signal practitioner depth) ---
 BUDGETS: Dict[str, Dict[str, Tuple[int, int]]] = {
-    "turn1": {"zh": (550, 950), "en": (350, 600)},
-    "micro": {"zh": (350, 650), "en": (220, 420)},
-    "micro_stage01": {"zh": (350, 900), "en": (220, 570)},
-    "compact": {"zh": (180, 380), "en": (120, 240)},
+    "turn1": {"zh": (550, 1350), "en": (350, 850)},
+    "micro": {"zh": (350, 1200), "en": (220, 750)},
+    "micro_stage01": {"zh": (350, 1450), "en": (220, 900)},
+    "compact": {"zh": (180, 420), "en": (120, 280)},
 }
 
 # --- Explicit ZH & EN AI Slop banned tell patterns ---
@@ -546,6 +546,7 @@ def validate_suite(repo_root: Path) -> List[str]:
             "~/learning-workspaces/",
             ".learn/",
             "Primary Source Honesty",
+            "references/progression-and-playbook.md",
             "Observable Competency Gate",
             "Brain-First Check",
             "Term Promotion",
@@ -553,9 +554,8 @@ def validate_suite(repo_root: Path) -> List[str]:
             "templates/PLAYBOOK.md",
             "PLAYBOOK.md",
             "*inferred*",
-            "propose, then stop",
-            "Class",
-            "practitioner communities",
+            "propose-then-stop",
+            "practitioner community",
         ):
             if needle not in skill_visible:
                 errors.append(f"SKILL.md: missing contract item '{needle}'")
@@ -563,13 +563,14 @@ def validate_suite(repo_root: Path) -> List[str]:
     # References checks
     output_style = repo_root / "references" / "output-and-style.md"
     pedagogy = repo_root / "references" / "pedagogy-engine.md"
-    for req_file in (output_style, pedagogy):
+    progression = repo_root / "references" / "progression-and-playbook.md"
+    for req_file in (output_style, pedagogy, progression):
         if not req_file.exists():
             errors.append(f"missing {req_file.relative_to(repo_root)}")
 
     if output_style.exists():
         os_text = output_style.read_text(encoding="utf-8")
-        for needle in ("Turn Rhythm", "Compact Feedback Rhythm", "350–650", "220–420", "+250", "+150", "180–380", "120–240", "AI Slop"):
+        for needle in ("Turn Rhythm", "Compact Feedback Rhythm", "600–1,200", "350–750", "+250", "+150", "180–420", "120–280", "AI Slop"):
             if needle not in os_text:
                 errors.append(f"references/output-and-style.md: missing '{needle}'")
 
@@ -579,6 +580,7 @@ def validate_suite(repo_root: Path) -> List[str]:
             "Entry C",
             "Entry D",
             "Quick Mode",
+            "Cognitive Reframe",
             "Purpose before Mechanism",
             "High-Leverage Terminology",
             "_Avoid_",
@@ -595,6 +597,13 @@ def validate_suite(repo_root: Path) -> List[str]:
             ".learn/",
             ".gitignore",
             "Primary Source Honesty",
+        ):
+            if needle not in ped_text:
+                errors.append(f"references/pedagogy-engine.md: missing '{needle}'")
+
+    if progression.exists():
+        prog_text = HTML_COMMENT_RE.sub("", progression.read_text(encoding="utf-8"))
+        for needle in (
             "Observable Competency Gate",
             "Expertise Reversal",
             "Brain-First Check",
@@ -619,8 +628,8 @@ def validate_suite(repo_root: Path) -> List[str]:
             "Wisdom",
             "practitioner communities",
         ):
-            if needle not in ped_text:
-                errors.append(f"references/pedagogy-engine.md: missing '{needle}'")
+            if needle not in prog_text:
+                errors.append(f"references/progression-and-playbook.md: missing '{needle}'")
 
     # Templates check: LEARN.md pre-allocated single-console schema
     learn_tpl = repo_root / "templates" / "LEARN.md"

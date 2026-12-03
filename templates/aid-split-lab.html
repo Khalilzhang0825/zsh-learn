@@ -1,16 +1,10 @@
-<!DOCTYPE html>
-<!-- TEMPLATE-SLOT: Set lang to the learner's native language (e.g., "zh-CN" or "en"). -->
+<!doctype html>
 <html lang="en" data-layout="split-lab">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- TEMPLATE-SLOT: Replace title with the target concept name. -->
-  <title>Split Lab · Visual Hierarchy &amp; Typographic Scale</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Split Lab — Interactive Teaching Aid Foundation</title>
   <style>
-    /* =========================================================================
-       UNIFIED WCAG AA TOKEN CONTRACT (Light-First, Okabe-Ito, Latin-First)
-       Text contrast >= 4.6:1 on paired surfaces; stroke contrast >= 3.0:1
-       ========================================================================= */
     :root {
       --bg: #ffffff;          --bg-subtle: #f7f7f5;  --bg-stage: #fafaf8;
       --ink: #171715;         --ink-secondary: #4e4e48; --ink-muted: #64645c;
@@ -24,1150 +18,299 @@
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     }
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; }
-
-    body {
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--sans);
-      line-height: 1.72;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .tabular {
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* =========================================================================
-       SPLIT LAB LAYOUT (Single column <960px; sticky 42%/58% workbench >=960px)
-       ========================================================================= */
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      min-height: 100vh;
-    }
-
-    .left {
-      background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border);
-      padding: 2.2rem 1.5rem 2.5rem;
-    }
-
-    .right {
-      background: var(--bg);
-      padding: 1.5rem 1.5rem 3.5rem;
-    }
-
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.65; }
+    .grid { display: grid; grid-template-columns: 1fr; min-height: 100vh; }
+    .left { background: var(--bg-subtle); padding: 1.75rem 1.25rem 2.5rem; border-bottom: 1px solid var(--border); }
+    .right { background: var(--bg); display: flex; flex-direction: column; }
+    .kicker { font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); margin: 0 0 0.5rem; }
+    h1 { font-family: var(--serif); font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 0.7rem; }
+    .lead { color: var(--ink-secondary); margin: 0 0 1.4rem; font-size: 0.96rem; }
+    .chapter { width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.95rem 1rem; margin-bottom: 0.75rem; cursor: pointer; transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out); }
+    .chapter:hover { border-color: var(--border-strong); }
+    .chapter[aria-current="true"] { border-color: var(--blue); background: var(--blue-bg); }
+    .ch-num { font-family: var(--mono); font-size: 0.74rem; color: var(--blue); font-variant-numeric: tabular-nums; margin-bottom: 0.2rem; }
+    .ch-title { font-family: var(--serif); font-size: 1.05rem; font-weight: 600; color: var(--ink); margin: 0 0 0.3rem; }
+    .ch-desc { font-size: 0.88rem; color: var(--ink-secondary); margin: 0; }
+    .tabbar { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.8rem 1.25rem; border-bottom: 1px solid var(--border); background: var(--bg-stage); }
+    .tab { font-family: var(--sans); font-size: 0.85rem; font-weight: 500; padding: 0.4rem 0.8rem; border-radius: 5px; border: 1px solid transparent; background: transparent; color: var(--ink-secondary); cursor: pointer; transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
+    .tab:hover { color: var(--ink); background: var(--bg-subtle); }
+    .tab[aria-selected="true"] { background: var(--bg); border-color: var(--border-strong); color: var(--ink); font-weight: 600; }
+    .pane-body { padding: 1.35rem 1.25rem 2.25rem; flex: 1; }
+    .tab-panel[hidden] { display: none; }
+    .panel { border: 1px solid var(--border); border-radius: 6px; padding: 1.1rem; background: var(--bg-stage); margin-bottom: 1rem; }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem; }
+    .panel-title { font-family: var(--mono); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+    .badge { font-family: var(--mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; padding: 0.16rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg); }
+    .badge[data-tone="blue"] { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+    .badge[data-tone="green"] { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .badge[data-tone="red"] { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+    .stage { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 0.85rem; }
+    .stage svg { display: block; width: 100%; height: auto; }
+    .controls { display: grid; gap: 0.7rem; margin-top: 0.85rem; }
+    .slider-row { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 0.65rem; font-size: 0.84rem; }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
+    .preset-group, .chip-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .btn { font-family: var(--sans); font-size: 0.82rem; font-weight: 500; padding: 0.34rem 0.7rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--ink-secondary); cursor: pointer; transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out); }
+    .btn:hover { border-color: var(--ink); color: var(--ink); }
+    .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+    .diff-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-top: 0.85rem; }
+    .diff-card { border: 1px solid var(--border); border-radius: 5px; padding: 0.85rem; background: var(--bg); }
+    .diff-card.bad { background: var(--red-bg); border-color: var(--red); }
+    .diff-card.good { background: var(--green-bg); border-color: var(--green); }
+    .diff-tag { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.3rem; }
+    .diff-card.bad .diff-tag { color: var(--red); }
+    .diff-card.good .diff-tag { color: var(--green); }
+    .diff-card p { margin: 0; font-size: 0.9rem; }
+    .sv-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: var(--bg); }
+    .sv-table th, .sv-table td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .sv-table th { font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); background: var(--bg-subtle); }
+    .sv-table td:first-child { font-family: var(--mono); color: var(--blue); font-weight: 600; white-space: nowrap; }
+    .pill-bad { display: inline-block; padding: 0.1rem 0.42rem; border-radius: 4px; background: var(--red-bg); color: var(--red); font-size: 0.8rem; }
+    .pill-good { display: inline-block; padding: 0.1rem 0.42rem; border-radius: 4px; background: var(--green-bg); color: var(--green); font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+    @media (min-width: 640px) { .diff-grid { grid-template-columns: 1fr 1fr; } }
     @media (min-width: 960px) {
-      .grid {
-        grid-template-columns: 42% 58%;
-      }
-      .left {
-        border-bottom: none;
-        border-right: 1px solid var(--border);
-        padding: 2.6rem 2.2rem 4rem;
-      }
-      .right {
-        position: sticky;
-        top: 0;
-        height: 100vh;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        padding: 1.75rem 2.2rem 3rem;
-      }
-    }
-
-    /* =========================================================================
-       LEFT RAIL: KICKER, HEADER & CLICKABLE CHAPTER CARDS
-       ========================================================================= */
-    .kicker {
-      display: inline-block;
-      font: 600 0.74rem/1.3 var(--mono);
-      color: var(--blue);
-      background: var(--blue-bg);
-      padding: 0.22rem 0.58rem;
-      border-radius: 4px;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      margin-bottom: 0.9rem;
-    }
-
-    h1 {
-      font: 700 clamp(1.6rem, 2.8vw, 2.15rem)/1.22 var(--serif);
-      letter-spacing: -0.02em;
-      color: var(--ink);
-      margin-bottom: 0.8rem;
-    }
-
-    .lead {
-      font-size: 0.95rem;
-      line-height: 1.68;
-      color: var(--ink-secondary);
-      margin-bottom: 1.8rem;
-    }
-
-    .chapter-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .chapter {
-      display: block;
-      width: 100%;
-      text-align: left;
-      font-family: inherit;
-      color: inherit;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      padding: 1rem 1.05rem;
-      cursor: pointer;
-      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 120ms var(--ease-out);
-    }
-
-    .chapter:hover {
-      background: rgba(23, 23, 21, 0.03);
-      border-color: var(--border);
-    }
-
-    .chapter.active {
-      background: var(--bg);
-      border-color: var(--border-strong);
-      box-shadow: 0 1px 3px rgba(23, 23, 21, 0.05);
-    }
-
-    .chapter:active {
-      transform: scale(0.99);
-    }
-
-    .ch-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.35rem;
-    }
-
-    .ch-num {
-      font: 600 0.74rem/1.3 var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--blue);
-    }
-
-    .ch-link {
-      font: 500 0.72rem/1.3 var(--mono);
-      color: var(--ink-muted);
-    }
-
-    .chapter.active .ch-link {
-      color: var(--ink-secondary);
-    }
-
-    .chapter h2 {
-      font: 650 1rem/1.35 var(--sans);
-      color: var(--ink);
-      margin-bottom: 0.35rem;
-    }
-
-    .chapter p {
-      font-size: 0.88rem;
-      line-height: 1.62;
-      color: var(--ink-secondary);
-    }
-
-    .term {
-      font: 600 0.86em var(--mono);
-      color: var(--blue);
-      background: var(--blue-bg);
-      padding: 0.06rem 0.32rem;
-      border-radius: 3px;
-    }
-
-    .rail-foot {
-      margin-top: 1.8rem;
-      padding-top: 1rem;
-      border-top: 1px solid var(--border);
-      font-size: 0.82rem;
-      line-height: 1.58;
-      color: var(--ink-muted);
-    }
-
-    /* =========================================================================
-       RIGHT PANE: TAB BAR & WORKBENCH PANELS
-       ========================================================================= */
-    .tabbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      padding-bottom: 0.9rem;
-      margin-bottom: 1.25rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.3rem;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      padding: 3px;
-      border-radius: 6px;
-    }
-
-    .tab {
-      font: 500 0.82rem/1.2 var(--sans);
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-secondary);
-      padding: 0.4rem 0.85rem;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 120ms var(--ease-out);
-    }
-
-    .tab:hover {
-      color: var(--ink);
-    }
-
-    .tab.active {
-      background: var(--bg);
-      color: var(--ink);
-      border-color: var(--border);
-      font-weight: 600;
-      box-shadow: 0 1px 2px rgba(23, 23, 21, 0.06);
-    }
-
-    .tab:active {
-      transform: scale(0.98);
-    }
-
-    .workbench-tag {
-      font: 500 0.72rem/1.2 var(--mono);
-      color: var(--ink-muted);
-      letter-spacing: 0.04em;
-    }
-
-    .bench-body {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-
-    .tab-panel[hidden] {
-      display: none;
-    }
-
-    .panel {
-      background: var(--bg-stage);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 1.25rem 1.35rem;
-    }
-
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 0.95rem;
-    }
-
-    .panel-title {
-      font: 600 0.8rem/1.3 var(--mono);
-      color: var(--ink-secondary);
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
-
-    .status-badge {
-      font: 600 0.76rem/1.3 var(--mono);
-      font-variant-numeric: tabular-nums;
-      padding: 0.18rem 0.58rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--ink-secondary);
-    }
-
-    .status-badge[data-state="flat"] {
-      color: var(--red);
-      background: var(--red-bg);
-      border-color: var(--red);
-    }
-
-    .status-badge[data-state="balanced"] {
-      color: var(--green);
-      background: var(--green-bg);
-      border-color: var(--green);
-    }
-
-    .status-badge[data-state="display"] {
-      color: var(--blue);
-      background: var(--blue-bg);
-      border-color: var(--blue);
-    }
-
-    /* =========================================================================
-       TAB 1: PARAMETER SIMULATOR
-       ========================================================================= */
-    .svg-frame {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 0.75rem;
-      overflow: hidden;
-    }
-
-    .svg-frame svg {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.8rem 1.25rem;
-      margin-top: 1rem;
-      padding-top: 0.95rem;
-      border-top: 1px solid var(--border);
-    }
-
-    .preset-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-    }
-
-    .pill {
-      font: 500 0.8rem/1.2 var(--sans);
-      background: var(--bg);
-      color: var(--ink-secondary);
-      border: 1px solid var(--border-strong);
-      border-radius: 999px;
-      padding: 0.34rem 0.82rem;
-      cursor: pointer;
-      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 120ms var(--ease-out);
-    }
-
-    .pill:hover {
-      border-color: var(--ink);
-      color: var(--ink);
-    }
-
-    .pill.on {
-      background: var(--ink);
-      color: var(--bg);
-      border-color: var(--ink);
-    }
-
-    .pill:active {
-      transform: scale(0.97);
-    }
-
-    .slider-box {
-      flex: 1;
-      min-width: 210px;
-      display: flex;
-      flex-direction: column;
-      gap: 0.3rem;
-    }
-
-    .slider-meta {
-      display: flex;
-      justify-content: space-between;
-      font: 500 0.76rem/1.2 var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--ink-muted);
-    }
-
-    .slider-meta strong {
-      color: var(--ink);
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--blue);
-      cursor: pointer;
-    }
-
-    .sim-caption {
-      margin-top: 0.85rem;
-      font-size: 0.9rem;
-      line-height: 1.62;
-      color: var(--ink-secondary);
-    }
-
-    /* =========================================================================
-       TAB 2: AI SLOP VS. HIGH-LEVERAGE TERMINOLOGY WORKBENCH
-       ========================================================================= */
-    .meter-row {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 0.95rem;
-    }
-
-    .meter-track {
-      flex: 1;
-      height: 6px;
-      background: var(--border);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .meter-fill {
-      height: 100%;
-      width: 50%;
-      background: var(--green);
-      border-radius: 999px;
-      transition: width 180ms var(--ease-out), background-color 180ms var(--ease-out);
-    }
-
-    .meter-label {
-      font: 600 0.78rem/1.2 var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--green);
-      white-space: nowrap;
-    }
-
-    .chip-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      margin-bottom: 1rem;
-    }
-
-    .chip {
-      font: 500 0.78rem/1.2 var(--mono);
-      padding: 0.36rem 0.72rem;
-      border-radius: 4px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg);
-      color: var(--ink-secondary);
-      cursor: pointer;
-      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
-    }
-
-    .chip:hover {
-      border-color: var(--blue);
-      color: var(--blue);
-    }
-
-    .chip.on {
-      background: var(--blue-bg);
-      border-color: var(--blue);
-      color: var(--blue);
-      font-weight: 600;
-    }
-
-    .chip:active {
-      transform: scale(0.97);
-    }
-
-    .diff-row {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.8rem;
-      margin-bottom: 0.85rem;
-    }
-
-    @media (min-width: 640px) {
-      .diff-row {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    .diff-col {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 0.9rem 1rem;
-      font-size: 0.88rem;
-      line-height: 1.62;
-    }
-
-    .diff-col h3 {
-      font: 600 0.72rem/1.3 var(--mono);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 0.45rem;
-    }
-
-    .diff-col.is-slop h3 {
-      color: var(--red);
-    }
-
-    .diff-col.is-precise h3 {
-      color: var(--green);
-    }
-
-    .diff-note {
-      margin-top: 0.55rem;
-      font: 500 0.76rem/1.45 var(--mono);
-      color: var(--ink-muted);
-    }
-
-    .output-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 0.9rem 1rem;
-    }
-
-    .output-box h3 {
-      font: 600 0.72rem/1.3 var(--mono);
-      color: var(--ink-muted);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 0.5rem;
-    }
-
-    .spec-list {
-      list-style: none;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      font-size: 0.86rem;
-      line-height: 1.55;
-      color: var(--ink);
-    }
-
-    .spec-list li {
-      padding: 0.35rem 0;
-      border-bottom: 1px dashed var(--border);
-    }
-
-    .spec-list li:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    /* =========================================================================
-       TAB 3: DENSE LOOKUP REFERENCE SHEET (.sv-table)
-       ========================================================================= */
-    .table-wrap {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      overflow-x: auto;
-    }
-
-    .sv-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-
-    .sv-table th {
-      text-align: left;
-      font: 600 0.72rem/1.3 var(--mono);
-      color: var(--ink-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      border-bottom: 1.5px solid var(--ink);
-      padding: 0.62rem 0.7rem;
-      background: var(--bg-stage);
-    }
-
-    .sv-table td {
-      padding: 0.68rem 0.7rem;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-      color: var(--ink-secondary);
-      line-height: 1.55;
-    }
-
-    .sv-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .sv-table td:first-child {
-      font: 600 0.83rem/1.4 var(--mono);
-      color: var(--blue);
-      white-space: nowrap;
-    }
-
-    .sv-table td.num-col {
-      font: 600 0.8rem/1.4 var(--mono);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    .pill-bad,
-    .pill-good {
-      display: inline-block;
-      font: 500 0.76rem/1.3 var(--mono);
-      padding: 0.12rem 0.45rem;
-      border-radius: 3px;
-    }
-
-    .pill-bad {
-      color: var(--red);
-      background: var(--red-bg);
-    }
-
-    .pill-good {
-      color: var(--green);
-      background: var(--green-bg);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Keyboard focus accessibility */
-    .chapter:focus-visible,
-    .tab:focus-visible,
-    .pill:focus-visible,
-    .chip:focus-visible,
-    input[type="range"]:focus-visible {
-      outline: 2px solid var(--blue);
-      outline-offset: 2px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .chapter,
-      .tab,
-      .pill,
-      .chip,
-      .meter-fill {
-        transition: none;
-      }
-    }
-
-    /* =========================================================================
-       PRINT STYLESHEET (Unstick panes, collapse to 1 column, reveal all tabs)
-       ========================================================================= */
+      .grid { grid-template-columns: 42% 58%; }
+      .left { border-bottom: none; border-right: 1px solid var(--border); padding: 2rem 1.75rem 3rem; }
+      .right { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+      .pane-body { padding: 1.5rem 1.75rem 2.5rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
     @media print {
-      body {
-        background: #ffffff;
-        color: #000000;
-      }
-      .grid {
-        display: block;
-        grid-template-columns: 1fr;
-        min-height: auto;
-      }
-      .left,
-      .right {
-        position: static;
-        height: auto;
-        overflow: visible;
-        background: #ffffff;
-        border: none;
-        padding: 0.75rem 0;
-      }
-      .tabbar,
-      .controls,
-      .preset-group,
-      .chip-bar,
-      .ch-link {
-        display: none !important;
-      }
-      .tab-panel[hidden] {
-        display: block !important;
-      }
-      .chapter,
-      .panel {
-        background: #ffffff;
-        background-image: none;
-        border: 1px solid #bbbbbb;
-        box-shadow: none;
-        break-inside: avoid;
-        margin-bottom: 0.9rem;
-      }
+      body { background: #ffffff; color: #000000; }
+      .grid { grid-template-columns: 1fr; }
+      .left { background: #ffffff; border: none; padding: 0 0 1rem; }
+      .right { position: static; height: auto; overflow: visible; }
+      .tabbar, .controls, .preset-group, .chip-bar, button.btn { display: none !important; }
+      .tab-panel[hidden] { display: block !important; }
+      .chapter, .panel { break-inside: avoid; background: #ffffff; background-image: none; }
     }
   </style>
 </head>
 <body>
+  <!-- Lean Split Lab visual foundation. Expand right-pane tabs with domain-native instruments (live rendered specimens, anatomy rulers, interactive state machines) while keeping tokens and Seam 2 invariants. -->
   <div class="grid">
-    <!-- =======================================================================
-         LEFT RAIL (42% >= 960px): CLICKABLE GUIDE SYNCED TO RIGHT WORKBENCH
-         ======================================================================= -->
-    <aside class="left" aria-label="Concept guide chapters">
-      <!-- TEMPLATE-SLOT: Coordinate kicker, H1 title, and concise workbench lead -->
-      <span class="kicker">Visual Design · Wicked · Split Lab</span>
-      <h1>Visual Hierarchy Without Guesswork</h1>
-      <p class="lead">
-        Read each lever on the left while manipulating the persistent workbench on the right—no scrolling back and forth.
-        Click any chapter card to switch the active lab tab.
-      </p>
-
-      <div class="chapter-list" role="navigation" aria-label="Workbench chapters">
-        <button type="button" class="chapter active" data-tab="sim" aria-pressed="true">
-          <div class="ch-head">
-            <span class="ch-num">01 / PARAMETER LAB</span>
-            <span class="ch-link">Sync: Scale Simulator →</span>
-          </div>
-          <h2>Why "Make the Title Bigger" Still Looks Flat</h2>
-          <p>
-            Readers scan by step contrast, not absolute pixel size. Drag the <span class="term">Modular Scale</span> ratio to see when
-            headline, subhead, and body levels separate cleanly at a single glance.
-          </p>
-        </button>
-
-        <button type="button" class="chapter" data-tab="bench" aria-pressed="false">
-          <div class="ch-head">
-            <span class="ch-num">02 / PROMPT REWRITE BENCH</span>
-            <span class="ch-link">Sync: AI Slop Workbench →</span>
-          </div>
-          <h2>Replace "Clean &amp; Modern" With Deterministic Levers</h2>
-          <p>
-            Vague aesthetics force models into generic statistical averages. Toggle each <span class="term">High-Leverage Terminology</span>
-            chip on the right to lock down scale, line measure, and spacing rules.
-          </p>
-        </button>
-
-        <button type="button" class="chapter" data-tab="ref" aria-pressed="false">
-          <div class="ch-head">
-            <span class="ch-num">03 / LOOKUP SHEET</span>
-            <span class="ch-link">Sync: Reference Table →</span>
-          </div>
-          <h2>Printable Guardrails &amp; Term Promotion Targets</h2>
-          <p>
-            Keep these four quantitative bounds open during layout critiques. Explain a lever closed-book or use it in a prompt rewrite
-            back in chat to earn promotion into your <code>LEARN.md</code> glossary.
-          </p>
-        </button>
-      </div>
-
-      <p class="rail-foot">
-        <strong>Tip:</strong> Print this page (<code>Cmd/Ctrl+P</code>) to export all three workbench views stacked cleanly on paper-white pages.
-      </p>
+    <aside class="left" aria-label="Guided chapters">
+      <p class="kicker">Domain · Split Lab · Interactive Workbench</p>
+      <h1>Replace Vague Taste with Measurable Geometry</h1>
+      <p class="lead">Select a chapter on the left to sync the persistent workbench on the right—no scrolling back and forth.</p>
+      <button id="chSim" class="chapter" type="button" data-tab="sim" aria-current="true">
+        <div class="ch-num">01 · SIMULATE</div>
+        <div class="ch-title">Modular Scale &amp; Line Measure</div>
+        <p class="ch-desc">Drag scale ratio and measure to see why flat ratios erase hierarchy and wide lines break eye return.</p>
+      </button>
+      <button id="chBench" class="chapter" type="button" data-tab="bench" aria-current="false">
+        <div class="ch-num">02 · REWRITE</div>
+        <div class="ch-title">AI Slop vs. Precision Prompt Bench</div>
+        <p class="ch-desc">Toggle individual craft levers to convert vague adjectives into reproducible AI-steering constraints.</p>
+      </button>
+      <button id="chRef" class="chapter" type="button" data-tab="ref" aria-current="false">
+        <div class="ch-num">03 · REFERENCE</div>
+        <div class="ch-title">Printable Guardrail Lookup</div>
+        <p class="ch-desc">Numeric bounds, banned vague adjectives, and drop-in steering phrases ready for Cmd/Ctrl+P.</p>
+      </button>
     </aside>
 
-    <!-- =======================================================================
-         RIGHT PANE (58% sticky >= 960px): PERSISTENT 3-TAB INTERACTIVE WORKBENCH
-         ======================================================================= -->
-    <main class="right" id="workbenchPane">
-      <div class="tabbar">
-        <div class="tabs" role="tablist" aria-label="Workbench modes">
-          <button type="button" class="tab active" id="tab-sim" role="tab" aria-selected="true" aria-controls="panel-sim" data-t="sim">
-            1. Scale Simulator
-          </button>
-          <button type="button" class="tab" id="tab-bench" role="tab" aria-selected="false" aria-controls="panel-bench" data-t="bench">
-            2. AI Rewrite Bench
-          </button>
-          <button type="button" class="tab" id="tab-ref" role="tab" aria-selected="false" aria-controls="panel-ref" data-t="ref">
-            3. Lookup Table
-          </button>
-        </div>
-        <span class="workbench-tag">STICKY WORKBENCH</span>
+    <section class="right" aria-label="Interactive workbench">
+      <div class="tabbar" role="tablist" aria-label="Workbench views">
+        <button id="tabSim" class="tab" type="button" role="tab" data-t="sim" aria-selected="true" aria-controls="panel-sim">Simulator</button>
+        <button id="tabBench" class="tab" type="button" role="tab" data-t="bench" aria-selected="false" aria-controls="panel-bench">Rewrite Bench</button>
+        <button id="tabRef" class="tab" type="button" role="tab" data-t="ref" aria-selected="false" aria-controls="panel-ref">Lookup Table</button>
       </div>
 
-      <div class="bench-body">
-        <!-- ===================================================================
-             TAB 1: NON-DESTRUCTIVE PARAMETER SIMULATOR
-             =================================================================== -->
-        <section id="panel-sim" class="tab-panel panel" role="tabpanel" aria-labelledby="tab-sim">
-          <div class="panel-head">
-            <span class="panel-title">LIVE PARAMETER SIMULATOR · MODULAR SCALE RATIO</span>
-            <span id="simBadge" class="status-badge" data-state="balanced">Major Third · 1.25× Balanced</span>
-          </div>
-
-          <div class="svg-frame">
-            <svg viewBox="0 0 640 248" role="img" aria-label="Typographic hierarchy separation diagram">
-              <defs>
-                <!-- Explicit color-bound SVG markers (never currentColor inside defs) -->
-                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
-                </marker>
-                <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue)" />
-                </marker>
-                <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--green)" />
-                </marker>
-                <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--orange-stroke)" />
-                </marker>
-                <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)" />
-                </marker>
-              </defs>
-
-              <!-- Column headers -->
-              <text x="20" y="22" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="var(--ink-muted)">LEVEL</text>
-              <text x="112" y="22" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="var(--ink-muted)">OPTICAL WEIGHT &amp; TYPE BAR (BASE = 16px)</text>
-              <text x="618" y="22" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="var(--ink-muted)">COMPUTED</text>
-
-              <!-- H1 Level -->
-              <text x="20" y="64" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700" fill="var(--blue)">H1 · r³</text>
-              <rect id="barH1" x="112" y="42" width="320" height="34" rx="4" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.4" />
-              <text id="sampleH1" x="124" y="64" font-family="Georgia, serif" font-size="22" font-weight="700" fill="var(--ink)">Primary Headline</text>
-              <text id="sizeH1" x="618" y="64" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700" fill="var(--blue)">31.3px</text>
-
-              <!-- H2 Level -->
-              <text x="20" y="114" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="600" fill="var(--green)">H2 · r²</text>
-              <rect id="barH2" x="112" y="94" width="256" height="30" rx="4" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1.3" />
-              <text id="sampleH2" x="124" y="114" font-family="Georgia, serif" font-size="17" font-weight="700" fill="var(--ink)">Section Subhead</text>
-              <text id="sizeH2" x="618" y="114" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="600" fill="var(--green)">25.0px</text>
-
-              <!-- Body Level (fixed 16px anchor) -->
-              <text x="20" y="160" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="600" fill="var(--ink-secondary)">BODY · 1×</text>
-              <rect x="112" y="142" width="164" height="26" rx="4" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.2" />
-              <text x="124" y="160" font-family="-apple-system, sans-serif" font-size="13.5" fill="var(--ink-secondary)">Body copy baseline</text>
-              <text x="618" y="160" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="600" fill="var(--ink-secondary)">16.0px</text>
-
-              <!-- Meta Level -->
-              <text x="20" y="200" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="var(--ink-muted)">META · r⁻¹</text>
-              <rect id="barMeta" x="112" y="184" width="131" height="22" rx="4" fill="var(--bg-stage)" stroke="var(--border)" stroke-width="1.1" />
-              <text x="124" y="199" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="var(--ink-muted)">Meta / caption</text>
-              <text id="sizeMeta" x="618" y="199" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="var(--ink-muted)">12.8px</text>
-
-              <!-- Visual Separation Span Arrow (H1 vs Body delta) -->
-              <line id="deltaLine" x1="276" y1="226" x2="432" y2="226" stroke="var(--orange-stroke)" stroke-width="2" marker-start="url(#arrow-orange)" marker-end="url(#arrow-orange)" />
-              <text id="deltaLabel" x="354" y="242" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" fill="var(--orange)">H1 / BODY STEP: 1.95×</text>
-            </svg>
-          </div>
-
-          <div class="controls">
-            <div class="preset-group" role="group" aria-label="Scale ratio presets">
-              <button type="button" class="pill" data-preset="1.10">Flat (1.10×)</button>
-              <button type="button" class="pill on" data-preset="1.25">Editorial (1.25×)</button>
-              <button type="button" class="pill" data-preset="1.42">Display (1.42×)</button>
+      <div class="pane-body">
+        <div id="panel-sim" class="tab-panel" role="tabpanel">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Scale-Step Geometry</span>
+              <span id="ratioBadge" class="badge" data-tone="green">1.25× · Clear Hierarchy</span>
             </div>
-            <div class="slider-box">
-              <div class="slider-meta">
-                <span>← Compressed</span>
-                <span>Ratio: <strong id="ratioReadout">1.25×</strong></span>
-                <span>High Contrast →</span>
+            <div class="stage">
+              <svg viewBox="0 0 560 154" role="img" aria-label="Type scale bars">
+                <defs>
+                  <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 Z" fill="var(--blue)" /></marker>
+                  <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 Z" fill="var(--green)" /></marker>
+                  <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 Z" fill="var(--red)" /></marker>
+                </defs>
+                <rect id="barH1" x="16" y="16" width="380" height="28" rx="4" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.5" />
+                <text id="lblH1" x="28" y="34" fill="var(--blue)" font-family="var(--mono)" font-size="11.5" class="num">H1 · 31.3px</text>
+                <rect id="barH2" x="16" y="54" width="280" height="24" rx="4" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1.5" />
+                <text id="lblH2" x="28" y="70" fill="var(--green)" font-family="var(--mono)" font-size="11" class="num">H2 · 25.0px</text>
+                <rect id="barBody" x="16" y="88" width="200" height="22" rx="4" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.5" />
+                <text x="28" y="103" fill="var(--ink-secondary)" font-family="var(--mono)" font-size="11">Body · 16.0px</text>
+                <rect id="barMeta" x="16" y="120" width="150" height="20" rx="4" fill="var(--orange-bg)" stroke="var(--orange-stroke)" stroke-width="1.2" />
+                <text x="28" y="134" fill="var(--orange)" font-family="var(--mono)" font-size="10.5">Meta / caption</text>
+                <line id="gapLine" x1="224" y1="30" x2="392" y2="30" stroke="var(--green)" stroke-width="1.75" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)" />
+              </svg>
+            </div>
+            <div class="controls">
+              <div class="preset-group" role="group" aria-label="Scale presets">
+                <button id="preFlat" class="btn" type="button" aria-pressed="false">Flat 1.10×</button>
+                <button id="preEdit" class="btn" type="button" aria-pressed="true">Editorial 1.25×</button>
+                <button id="preBold" class="btn" type="button" aria-pressed="false">Display 1.42×</button>
               </div>
-              <input id="scaleSlider" type="range" min="1.08" max="1.50" step="0.01" value="1.25" aria-label="Modular type scale ratio" />
+              <div class="slider-row">
+                <label for="scaleSlider">Modular Scale</label>
+                <input id="scaleSlider" type="range" min="1.08" max="1.50" step="0.01" value="1.25" />
+                <span id="scaleVal" class="num">1.25×</span>
+              </div>
+              <div class="slider-row">
+                <label for="measureSlider">Measure</label>
+                <input id="measureSlider" type="range" min="45" max="90" step="1" value="66" />
+                <span id="measureVal" class="num">66ch</span>
+              </div>
             </div>
           </div>
+        </div>
 
-          <p id="simCaption" class="sim-caption">
-            At 1.25× (Major Third), H1 reaches 31.3px against 16px body copy—clear visual scan hierarchy without inflating mobile headings.
-          </p>
-        </section>
-
-        <!-- ===================================================================
-             TAB 2: AI SLOP VS. HIGH-LEVERAGE TERMINOLOGY REWRITE WORKBENCH
-             =================================================================== -->
-        <section id="panel-bench" class="tab-panel panel" role="tabpanel" aria-labelledby="tab-bench" hidden>
-          <div class="panel-head">
-            <span class="panel-title">TERMINOLOGY REWRITE WORKBENCH</span>
-            <span id="benchBadge" class="status-badge" data-state="balanced">2 / 4 Levers Active</span>
-          </div>
-
-          <div class="meter-row">
-            <div class="meter-track" aria-hidden="true">
-              <div id="meterFill" class="meter-fill"></div>
+        <div id="panel-bench" class="tab-panel" role="tabpanel" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Control-Precision Meter</span>
+              <span id="leverBadge" class="badge" data-tone="blue">2 / 3 Levers Active</span>
             </div>
-            <span id="meterLabel" class="meter-label">Control Precision: 50%</span>
-          </div>
-
-          <div class="chip-bar" role="group" aria-label="Toggle High-Leverage Terminology levers">
-            <button type="button" class="chip on" data-lever="scale" aria-pressed="true">+ Modular Scale (1.25×)</button>
-            <button type="button" class="chip on" data-lever="measure" aria-pressed="true">+ Optical Measure (60–72ch)</button>
-            <button type="button" class="chip" data-lever="weight" aria-pressed="false">+ Weight &amp; Ink Tiering</button>
-            <button type="button" class="chip" data-lever="rhythm" aria-pressed="false">+ Proximity Spacing (2:1)</button>
-          </div>
-
-          <div class="diff-row">
-            <div class="diff-col is-slop">
-              <h3>Vague Prompt (AI Slop)</h3>
-              <p>"Redesign this article page so the typography feels clean, modern, and has strong visual hierarchy."</p>
-              <div class="diff-note">Avoid: clean, modern, strong visual hierarchy</div>
+            <div class="chip-bar" role="group" aria-label="Toggle precision levers">
+              <button id="lvScale" class="btn" type="button" aria-pressed="true">Modular Scale</button>
+              <button id="lvMeasure" class="btn" type="button" aria-pressed="true">Measure (ch)</button>
+              <button id="lvLeading" class="btn" type="button" aria-pressed="false">Unitless Leading</button>
             </div>
-            <div class="diff-col is-precise">
-              <h3>Precision AI-Steering Prompt</h3>
-              <p id="livePrompt"></p>
-              <div id="liveLeverSummary" class="diff-note"></div>
+            <div class="diff-grid">
+              <div class="diff-card bad">
+                <div class="diff-tag">Avoid · Vague AI Slop</div>
+                <p>"Make the typography clean, modern, and easier to read with better hierarchy."</p>
+              </div>
+              <div class="diff-card good">
+                <div class="diff-tag">Use · Precision AI-Steering</div>
+                <p id="livePrompt">Format article typography using these constraints: 1.25× modular scale from 16px body, 66ch measure.</p>
+              </div>
             </div>
           </div>
+        </div>
 
-          <div class="output-box">
-            <h3>Resulting Deterministic Spec Constraints</h3>
-            <ul id="specList" class="spec-list"></ul>
-          </div>
-        </section>
-
-        <!-- ===================================================================
-             TAB 3: DENSE LOOKUP REFERENCE TABLE (.sv-table)
-             =================================================================== -->
-        <section id="panel-ref" class="tab-panel panel" role="tabpanel" aria-labelledby="tab-ref" hidden>
-          <div class="panel-head">
-            <span class="panel-title">HIGH-LEVERAGE TERMINOLOGY LOOKUP SHEET</span>
-            <span class="status-badge" data-state="display">4 Promotion Targets</span>
-          </div>
-
-          <div class="table-wrap">
+        <div id="panel-ref" class="tab-panel" role="tabpanel" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">High-Leverage Terminology Lookup</span>
+              <span class="badge">Print-Ready</span>
+            </div>
             <table class="sv-table">
-              <thead>
-                <tr>
-                  <th>Term</th>
-                  <th>Avoid (AI Slop)</th>
-                  <th>Guardrail Bound</th>
-                  <th>AI-Steering Phrase</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Term</th><th>Avoid</th><th>Guardrail</th><th>AI-Steering Phrase</th></tr></thead>
               <tbody>
-                <tr>
-                  <td>Modular Scale</td>
-                  <td><span class="pill-bad">make headings pop</span></td>
-                  <td class="num-col"><span class="pill-good">1.20×–1.33×</span></td>
-                  <td>Derive H1–H3 from a 16px base on a 1.25× ratio so every heading tier separates visually without arbitrary pixel jumps.</td>
-                </tr>
-                <tr>
-                  <td>Optical Measure</td>
-                  <td><span class="pill-bad">better readability</span></td>
-                  <td class="num-col"><span class="pill-good">60–72ch</span></td>
-                  <td>Clamp body prose measure to 66ch (~660px) at 1.65–1.80 line-height so eyes track cleanly to the next line.</td>
-                </tr>
-                <tr>
-                  <td>Ink Tiering</td>
-                  <td><span class="pill-bad">clean &amp; subtle</span></td>
-                  <td class="num-col"><span class="pill-good">&gt;= 4.6:1 AA</span></td>
-                  <td>Assign three calibrated ink tokens (primary, secondary, muted) while keeping all text contrast &gt;= 4.6:1 on paper-white.</td>
-                </tr>
-                <tr>
-                  <td>Proximity Ratio</td>
-                  <td><span class="pill-bad">more breathing room</span></td>
-                  <td class="num-col"><span class="pill-good">2:1 top/bottom</span></td>
-                  <td>Give section headings at least 2× more top margin than bottom margin so headings visually bind to the paragraph they introduce.</td>
-                </tr>
+                <tr><td>Modular Scale</td><td><span class="pill-bad">"better hierarchy"</span></td><td><span class="pill-good">1.20×–1.42×</span></td><td>Derive H1–H3 from a 16px base on a 1.25× ratio.</td></tr>
+                <tr><td>Measure</td><td><span class="pill-bad">"clean width"</span></td><td><span class="pill-good">55–72ch</span></td><td>Clamp prose column measure to 66ch max.</td></tr>
+                <tr><td>Leading</td><td><span class="pill-bad">"airy spacing"</span></td><td><span class="pill-good">1.55–1.72</span></td><td>Set unitless body line-height to 1.65; display to 1.18.</td></tr>
               </tbody>
             </table>
           </div>
-        </section>
+        </div>
       </div>
-    </main>
+    </section>
   </div>
-
   <script>
-    (() => {
-      // =======================================================================
-      // 1. BIDIRECTIONAL CHAPTER <-> TAB SYNCHRONIZATION
-      // =======================================================================
-      const chapters = Array.from(document.querySelectorAll('.chapter[data-tab]'));
-      const tabs = Array.from(document.querySelectorAll('.tab[data-t]'));
-      const panels = {
-        sim: document.getElementById('panel-sim'),
-        bench: document.getElementById('panel-bench'),
-        ref: document.getElementById('panel-ref')
-      };
-      const workbenchPane = document.getElementById('workbenchPane');
+    (function () {
+      const chapters = { sim: document.getElementById("chSim"), bench: document.getElementById("chBench"), ref: document.getElementById("chRef") };
+      const tabs = { sim: document.getElementById("tabSim"), bench: document.getElementById("tabBench"), ref: document.getElementById("tabRef") };
+      const panels = { sim: document.getElementById("panel-sim"), bench: document.getElementById("panel-bench"), ref: document.getElementById("panel-ref") };
+      const scaleSlider = document.getElementById("scaleSlider");
+      const measureSlider = document.getElementById("measureSlider");
+      const scaleVal = document.getElementById("scaleVal");
+      const measureVal = document.getElementById("measureVal");
+      const ratioBadge = document.getElementById("ratioBadge");
+      const barH1 = document.getElementById("barH1");
+      const barH2 = document.getElementById("barH2");
+      const barMeta = document.getElementById("barMeta");
+      const lblH1 = document.getElementById("lblH1");
+      const lblH2 = document.getElementById("lblH2");
+      const gapLine = document.getElementById("gapLine");
+      const preFlat = document.getElementById("preFlat");
+      const preEdit = document.getElementById("preEdit");
+      const preBold = document.getElementById("preBold");
+      const lvScale = document.getElementById("lvScale");
+      const lvMeasure = document.getElementById("lvMeasure");
+      const lvLeading = document.getElementById("lvLeading");
+      const leverBadge = document.getElementById("leverBadge");
+      const livePrompt = document.getElementById("livePrompt");
 
-      function activateTab(tabKey, scrollOnNarrow) {
-        if (!panels[tabKey]) return;
-        chapters.forEach((ch) => {
-          const isOn = ch.dataset.tab === tabKey;
-          ch.classList.toggle('active', isOn);
-          ch.setAttribute('aria-pressed', String(isOn));
+      const levers = { scale: true, measure: true, leading: false };
+
+      function switchTab(id) {
+        Object.keys(panels).forEach(function (k) {
+          const active = k === id;
+          panels[k].hidden = !active;
+          tabs[k].setAttribute("aria-selected", String(active));
+          chapters[k].setAttribute("aria-current", String(active));
         });
-        tabs.forEach((tabBtn) => {
-          const isOn = tabBtn.dataset.t === tabKey;
-          tabBtn.classList.toggle('active', isOn);
-          tabBtn.setAttribute('aria-selected', String(isOn));
-        });
-        Object.keys(panels).forEach((key) => {
-          panels[key].hidden = key !== tabKey;
-        });
-        if (scrollOnNarrow && window.innerWidth < 960) {
-          workbenchPane.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+      }
+      Object.keys(tabs).forEach(function (k) {
+        tabs[k].addEventListener("click", function () { switchTab(k); });
+        chapters[k].addEventListener("click", function () { switchTab(k); });
+      });
+
+      function updatePrompt() {
+        const r = parseFloat(scaleSlider.value).toFixed(2);
+        const m = parseInt(measureSlider.value, 10);
+        const parts = [];
+        if (levers.scale) parts.push(r + "× modular scale from a 16px body base");
+        if (levers.measure) parts.push(m + "ch prose measure");
+        if (levers.leading) parts.push("1.65 unitless body leading (1.18 display)");
+        leverBadge.textContent = parts.length + " / 3 Levers Active";
+        livePrompt.textContent = parts.length
+          ? "Format article typography using these constraints: " + parts.join(", ") + "."
+          : "No precision levers active—model will fall back to generic defaults.";
       }
 
-      chapters.forEach((ch) => {
-        ch.addEventListener('click', () => activateTab(ch.dataset.tab, true));
-      });
-      tabs.forEach((tabBtn) => {
-        tabBtn.addEventListener('click', () => activateTab(tabBtn.dataset.t, false));
-      });
-
-      // =======================================================================
-      // 2. NON-DESTRUCTIVE PARAMETER SIMULATOR (60fps, ZERO FOCUS LOSS)
-      // =======================================================================
-      const scaleSlider = document.getElementById('scaleSlider');
-      const ratioReadout = document.getElementById('ratioReadout');
-      const simBadge = document.getElementById('simBadge');
-      const simCaption = document.getElementById('simCaption');
-      const barH1 = document.getElementById('barH1');
-      const barH2 = document.getElementById('barH2');
-      const barMeta = document.getElementById('barMeta');
-      const sampleH1 = document.getElementById('sampleH1');
-      const sampleH2 = document.getElementById('sampleH2');
-      const sizeH1 = document.getElementById('sizeH1');
-      const sizeH2 = document.getElementById('sizeH2');
-      const sizeMeta = document.getElementById('sizeMeta');
-      const deltaLine = document.getElementById('deltaLine');
-      const deltaLabel = document.getElementById('deltaLabel');
-      const presetButtons = Array.from(document.querySelectorAll('.pill[data-preset]'));
-
-      const BASE_PX = 16;
-      const BAR_ORIGIN_X = 112;
-      const BODY_BAR_W = 164;
-
-      function updateScaleSim(rawRatio) {
-        const r = Math.max(1.08, Math.min(1.50, Number(rawRatio)));
-        const h1Px = BASE_PX * r * r * r;
-        const h2Px = BASE_PX * r * r;
-        const metaPx = BASE_PX / r;
-        const h1ToBody = h1Px / BASE_PX;
-
-        const wH1 = Math.min(430, Math.round(BODY_BAR_W * h1ToBody));
-        const wH2 = Math.min(390, Math.round(BODY_BAR_W * (h2Px / BASE_PX)));
-        const wMeta = Math.max(126, Math.round(BODY_BAR_W * (metaPx / BASE_PX)));
-
-        barH1.setAttribute('width', String(wH1));
-        barH2.setAttribute('width', String(wH2));
-        barMeta.setAttribute('width', String(wMeta));
-
-        sampleH1.setAttribute('font-size', String(Math.min(28, Math.max(16, Math.round(h1Px * 0.72)))));
-        sampleH2.setAttribute('font-size', String(Math.min(22, Math.max(14, Math.round(h2Px * 0.70)))));
-
-        sizeH1.textContent = `${h1Px.toFixed(1)}px`;
-        sizeH2.textContent = `${h2Px.toFixed(1)}px`;
-        sizeMeta.textContent = `${metaPx.toFixed(1)}px`;
-        ratioReadout.textContent = `${r.toFixed(2)}×`;
-
-        const xStart = BAR_ORIGIN_X + BODY_BAR_W;
-        const xEnd = BAR_ORIGIN_X + wH1;
-        deltaLine.setAttribute('x1', String(xStart));
-        deltaLine.setAttribute('x2', String(Math.max(xStart + 24, xEnd)));
-        deltaLabel.setAttribute('x', String(Math.round((xStart + Math.max(xStart + 24, xEnd)) / 2)));
-        deltaLabel.textContent = `H1 / BODY STEP: ${h1ToBody.toFixed(2)}×`;
-
+      function updateSim() {
+        const r = parseFloat(scaleSlider.value);
+        const m = parseInt(measureSlider.value, 10);
+        const h1 = 16 * r * r * r;
+        const h2 = 16 * r * r;
+        const h1W = Math.min(520, Math.round(140 + h1 * 7.2));
+        const h2W = Math.min(440, Math.round(125 + h2 * 6.0));
+        const metaW = Math.max(150, Math.round(200 / r));
+        barH1.setAttribute("width", String(h1W));
+        barH2.setAttribute("width", String(h2W));
+        barMeta.setAttribute("width", String(metaW));
+        lblH1.textContent = "H1 · " + h1.toFixed(1) + "px";
+        lblH2.textContent = "H2 · " + h2.toFixed(1) + "px";
+        scaleVal.textContent = r.toFixed(2) + "×";
+        measureVal.textContent = m + "ch";
+        gapLine.setAttribute("x1", "220");
+        gapLine.setAttribute("x2", String(Math.max(228, 16 + h1W)));
         if (r < 1.17) {
-          simBadge.dataset.state = 'flat';
-          simBadge.textContent = `Compressed · ${r.toFixed(2)}× Flat`;
-          deltaLine.setAttribute('stroke', 'var(--red)');
-          deltaLine.setAttribute('marker-start', 'url(#arrow-red)');
-          deltaLine.setAttribute('marker-end', 'url(#arrow-red)');
-          simCaption.textContent = `At ${r.toFixed(2)}×, H1 (${h1Px.toFixed(1)}px) barely separates from H2 (${h2Px.toFixed(1)}px). Skimmers cannot spot section anchors without reading every line.`;
-        } else if (r <= 1.34) {
-          simBadge.dataset.state = 'balanced';
-          simBadge.textContent = `Editorial · ${r.toFixed(2)}× Balanced`;
-          deltaLine.setAttribute('stroke', 'var(--green)');
-          deltaLine.setAttribute('marker-start', 'url(#arrow-green)');
-          deltaLine.setAttribute('marker-end', 'url(#arrow-green)');
-          simCaption.textContent = `At ${r.toFixed(2)}×, H1 reaches ${h1Px.toFixed(1)}px against 16px body copy—crisp multi-level hierarchy that stays calm on both desktop and mobile viewports.`;
+          ratioBadge.textContent = r.toFixed(2) + "× · Flat Hierarchy";
+          ratioBadge.setAttribute("data-tone", "red");
+          gapLine.setAttribute("stroke", "var(--red)");
+          gapLine.setAttribute("marker-start", "url(#arrow-red)");
+          gapLine.setAttribute("marker-end", "url(#arrow-red)");
         } else {
-          simBadge.dataset.state = 'display';
-          simBadge.textContent = `Display · ${r.toFixed(2)}× Dramatic`;
-          deltaLine.setAttribute('stroke', 'var(--blue)');
-          deltaLine.setAttribute('marker-start', 'url(#arrow-blue)');
-          deltaLine.setAttribute('marker-end', 'url(#arrow-blue)');
-          simCaption.textContent = `At ${r.toFixed(2)}×, H1 jumps to ${h1Px.toFixed(1)}px (${h1ToBody.toFixed(2)}× body). Effective for hero landing titles, but clamp with CSS clamp() so mobile headlines do not wrap into four lines.`;
+          ratioBadge.textContent = r.toFixed(2) + "× · Clear Hierarchy";
+          ratioBadge.setAttribute("data-tone", "green");
+          gapLine.setAttribute("stroke", "var(--green)");
+          gapLine.setAttribute("marker-start", "url(#arrow-green)");
+          gapLine.setAttribute("marker-end", "url(#arrow-green)");
         }
-
-        presetButtons.forEach((btn) => {
-          const target = Number(btn.dataset.preset);
-          btn.classList.toggle('on', Math.abs(target - r) < 0.025);
-        });
+        preFlat.setAttribute("aria-pressed", String(Math.abs(r - 1.10) < 0.005));
+        preEdit.setAttribute("aria-pressed", String(Math.abs(r - 1.25) < 0.005));
+        preBold.setAttribute("aria-pressed", String(Math.abs(r - 1.42) < 0.005));
+        updatePrompt();
       }
 
-      scaleSlider.addEventListener('input', (event) => {
-        updateScaleSim(event.target.value);
-      });
+      scaleSlider.addEventListener("input", updateSim);
+      measureSlider.addEventListener("input", updateSim);
+      preFlat.addEventListener("click", function () { scaleSlider.value = "1.10"; updateSim(); });
+      preEdit.addEventListener("click", function () { scaleSlider.value = "1.25"; updateSim(); });
+      preBold.addEventListener("click", function () { scaleSlider.value = "1.42"; updateSim(); });
 
-      presetButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const val = Number(btn.dataset.preset);
-          scaleSlider.value = String(val);
-          updateScaleSim(val);
-        });
-      });
-
-      updateScaleSim(scaleSlider.value);
-
-      // =======================================================================
-      // 3. AI SLOP VS. HIGH-LEVERAGE TERMINOLOGY REWRITE BENCH
-      // =======================================================================
-      const LEVERS = {
-        scale: {
-          label: 'Modular Scale',
-          clause: 'derive H1–H3 from a 16px body base on a 1.25× Modular Scale (clamp H1 on narrow screens)',
-          spec: 'Type scale locked: Body 16px -> H2 25px -> H1 31.3px (no ad-hoc pixel guesses).'
-        },
-        measure: {
-          label: 'Optical Measure',
-          clause: 'constrain prose width to 60–72ch (~660px) with 1.72 body line-height',
-          spec: 'Measure clamped to 66ch so long lines never break eye-return scanning.'
-        },
-        weight: {
-          label: 'Ink Tiering',
-          clause: 'separate ink into 3 WCAG AA tiers (#171715 primary, #4e4e48 secondary, #64645c muted >= 4.6:1)',
-          spec: 'Three verified ink tiers replace flat gray-on-gray text with clear focal depth.'
-        },
-        rhythm: {
-          label: 'Proximity Ratio',
-          clause: 'enforce a 2:1 top-to-bottom margin ratio around every H2 section heading',
-          spec: '2:1 vertical proximity binds each heading to its own paragraph instead of floating midway.'
-        }
-      };
-
-      const activeLevers = new Set(['scale', 'measure']);
-      const leverChips = Array.from(document.querySelectorAll('.chip[data-lever]'));
-      const benchBadge = document.getElementById('benchBadge');
-      const meterFill = document.getElementById('meterFill');
-      const meterLabel = document.getElementById('meterLabel');
-      const livePrompt = document.getElementById('livePrompt');
-      const liveLeverSummary = document.getElementById('liveLeverSummary');
-      const specList = document.getElementById('specList');
-
-      function renderBench() {
-        const keys = Object.keys(LEVERS).filter((k) => activeLevers.has(k));
-        const pct = Math.round((keys.length / Object.keys(LEVERS).length) * 100);
-
-        benchBadge.textContent = `${keys.length} / ${Object.keys(LEVERS).length} Levers Active`;
-        benchBadge.dataset.state = keys.length === 0 ? 'flat' : keys.length < 4 ? 'balanced' : 'display';
-        meterFill.style.width = `${Math.max(6, pct)}%`;
-        meterFill.style.backgroundColor = keys.length === 0 ? 'var(--red)' : keys.length < 4 ? 'var(--green)' : 'var(--blue)';
-        meterLabel.style.color = keys.length === 0 ? 'var(--red)' : keys.length < 4 ? 'var(--green)' : 'var(--blue)';
-        meterLabel.textContent = `Control Precision: ${pct}%`;
-
-        if (keys.length === 0) {
-          livePrompt.textContent = '"Make the typography look cleaner and easier to read." (0 levers selected — model falls back to AI Slop averages.)';
-          liveLeverSummary.textContent = 'Active levers: none — select at least 2 terms above.';
-        } else {
-          const clauses = keys.map((k) => LEVERS[k].clause).join('; ');
-          livePrompt.textContent = `"Format the article typography using these constraints: ${clauses}."`;
-          liveLeverSummary.textContent = `Active levers: ${keys.map((k) => LEVERS[k].label).join(' + ')}`;
-        }
-
-        specList.textContent = '';
-        if (keys.length === 0) {
-          const li = document.createElement('li');
-          li.textContent = 'Unspecified defaults: arbitrary heading sizes, full-bleed 110ch lines, equal top/bottom margins, low-contrast muted gray.';
-          specList.appendChild(li);
-        } else {
-          keys.forEach((k) => {
-            const li = document.createElement('li');
-            li.textContent = LEVERS[k].spec;
-            specList.appendChild(li);
-          });
-        }
-
-        leverChips.forEach((chip) => {
-          const isOn = activeLevers.has(chip.dataset.lever);
-          chip.classList.toggle('on', isOn);
-          chip.setAttribute('aria-pressed', String(isOn));
-        });
+      function toggleLever(key, btn) {
+        levers[key] = !levers[key];
+        btn.setAttribute("aria-pressed", String(levers[key]));
+        updatePrompt();
       }
-
-      leverChips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const key = chip.dataset.lever;
-          if (activeLevers.has(key)) {
-            activeLevers.delete(key);
-          } else {
-            activeLevers.add(key);
-          }
-          renderBench();
-        });
-      });
-
-      renderBench();
+      lvScale.addEventListener("click", function () { toggleLever("scale", lvScale); });
+      lvMeasure.addEventListener("click", function () { toggleLever("measure", lvMeasure); });
+      lvLeading.addEventListener("click", function () { toggleLever("leading", lvLeading); });
+      updateSim();
     })();
   </script>
 </body>

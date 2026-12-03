@@ -59,10 +59,10 @@ Then count:
 
 | Mode Flag | Rhythm | Chinese (`zh`) Budget | English (`en`) Budget | Structural Checks |
 | :--- | :--- | :--- | :--- | :--- |
-| `turn1` | Full 5-Part | `550–950` CJK chars | `350–600` words | 1-line coordinate bar (`·`) + top intuition quote (`>`) + `≤2` bold spans/paragraph + `🔑` + exactly 1 `👉` |
-| `micro` | Full 5-Part | `350–650` CJK chars | `220–420` words | Same as Full 5-Part |
-| `micro_stage01` | Full 5-Part (+ worked example) | `350–900` CJK chars (`+250`) | `220–570` words (`+150`) | Same as Full 5-Part; used when Stage 0–1 mechanics require a full worked example |
-| `compact` | Compact Feedback | `180–380` CJK chars | `120–240` words | No coordinate bar, no `🔑` block, `≤2` bold spans/paragraph, exactly 1 `👉` |
+| `turn1` | Full 5-Part | `550–1,350` CJK chars (target `700–1,350`) | `350–850` words (target `450–850`) | 1-line coordinate bar (`·`) + top reframe quote (`>`) + `≤2` bold spans/paragraph + `🔑` + exactly 1 `👉` |
+| `micro` | Full 5-Part | `350–1,200` CJK chars (target `600–1,200`) | `220–750` words (target `350–750`) | Same as Full 5-Part |
+| `micro_stage01` | Full 5-Part (+ worked example) | `350–1,450` CJK chars (`+250`) | `220–900` words (`+150`) | Same as Full 5-Part; used when Stage 0–1 mechanics require a full multi-step worked example |
+| `compact` | Compact Feedback | `180–420` CJK chars | `120–280` words | No coordinate bar, no `🔑` block, `≤2` bold spans/paragraph, exactly 1 `👉` |
 
 ---
 

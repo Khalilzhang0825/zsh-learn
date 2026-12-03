@@ -169,7 +169,8 @@ cp zsh-learn/scripts/check_html_aid.py .agents/skills/zsh-learn/scripts/
 | 路径 | 职责 |
 | :--- | :--- |
 | [SKILL.md](SKILL.md) | 单入口技能指令、核心不变量、按需加载指针与 4 步执行闭环 |
-| [references/pedagogy-engine.md](references/pedagogy-engine.md) | 先提案冷启动、领域环境路由、Stage 0–3 门禁、术语晋升、间隔复检与 Stage 3 `PLAYBOOK.md` 蒸馏 |
+| [references/pedagogy-engine.md](references/pedagogy-engine.md) | **Quick Mode**、认知翻转与精英深度标准、先提案冷启动、领域环境路由、零污染工作区与一手信源诚实度 |
+| [references/progression-and-playbook.md](references/progression-and-playbook.md) | 按需加载的 Stage 0–2 能力门禁、挣得制术语晋升、间隔复检与 Stage 3 `PLAYBOOK.md` 蒸馏 |
 | [references/output-and-style.md](references/output-and-style.md) | 完整五段式与紧凑反馈 **Turn Rhythm**、纯正文预算、双语一致性与反 **AI Slop** 表达替换 |
 | [references/html-visual-system.md](references/html-visual-system.md) | 非纯文本必要性门禁、WCAG AA Token、**`Essay Flow`** 与 **`Split Lab`** 路由及原地更新规则 |
 | [templates/LEARN.md](templates/LEARN.md) · [templates/PLAYBOOK.md](templates/PLAYBOOK.md) | 单控制台 `LEARN.md` 模板与可迁移 Stage 3 `PLAYBOOK.md` 模板 |
