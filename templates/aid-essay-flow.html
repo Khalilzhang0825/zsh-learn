@@ -621,6 +621,7 @@
         audioBRect.setAttribute('x', String(audioBX));
         audioBRect.setAttribute('width', String(audioBWidth));
         audioBLabel.setAttribute('x', String(Math.round(audioBX + audioBWidth / 2)));
+        audioBLabel.textContent = audioBWidth < 165 ? 'Audio B' : 'Audio B · Incoming Line';
 
         const signed = (clamped > 0 ? '+' : '') + clamped.toFixed(1) + 's';
         readout.textContent = signed;

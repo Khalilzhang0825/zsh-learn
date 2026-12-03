@@ -1,4 +1,4 @@
-# Seam 1 Scenarios: HTML Restraint & Positive `Essay Flow` Generation (Ticket 05)
+# Seam 1 Scenarios: HTML Restraint & Positive `Essay Flow` Generation
 
 Modular behavioral scenarios validating the 4-trigger **Non-Prose Necessity Gate** (strict negative HTML restraint when prose suffices) and positive **`Essay Flow`** **Interactive Teaching Aid** generation backed by **Seam 2** automated contract verification (`scripts/check_html_aid.py`).
 

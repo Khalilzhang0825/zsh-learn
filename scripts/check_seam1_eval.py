@@ -38,7 +38,7 @@ AI_SLOP_PATTERNS: List[Tuple[str, str]] = [
     ("sycophantic_zh", r"(?:你太聪明了|完全正确[！!]你已经掌握了|你的直觉非常敏锐|说得太棒了[！!])"),
     (
         "sycophantic_en",
-        r"(?i)\b(?:spot on!|absolutely brilliant|you['’]re a natural|couldn['’]t have said it better)\b",
+        r"(?i)\b(?:spot on(?=!|\b)|(?:absolutely brilliant|you['’]re a natural|couldn['’]t have said it better)\b)",
     ),
     # Tripartite slogans
     ("tripartite_zh", r"(?:不仅[^。\n]{1,24}而且[^。\n]{1,24}更是|既是[^。\n]{1,24}也是[^。\n]{1,24}更是)"),
@@ -56,8 +56,9 @@ HEADING_EMOJI_RE = re.compile(
 
 # Leaked English instruction-layer template labels in Chinese replies
 ZH_TEMPLATE_BLEED_RE = re.compile(
-    r"(?im)^\s*(?:[>#*-]+\s*|\*\*)?(?:Key Takeaways|Next Action|Purpose before Mechanism|"
-    r"Core Breakdown|AI-Steering Phrase|Avoid\s*:|Coordinate Bar)\b"
+    r"(?im)^\s*(?:(?:[>#*-]+|[🔑👉❌✅])\s*|\*\*\s*)*"
+    r"(?:(?:Key Takeaways|Next Action|Purpose before Mechanism|"
+    r"Core Breakdown|AI-Steering Phrase|Coordinate Bar)\b|Avoid\s*:)"
 )
 
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
@@ -125,16 +126,20 @@ def find_excessive_bold_paragraphs(text: str, max_bold: int = 2) -> List[Tuple[i
             continue
         if idx == 1 and ("·" in lines[0] or lines[0].startswith("[")):
             continue
-        # Check each bullet line individually if it's a list block, else check paragraph as a whole
-        if all(re.match(r"^(?:[-*+]\s+|\d+\.\s+|❌|✅|🔑|👉)", ln) for ln in lines):
-            for ln in lines:
+        # Evaluate list/landmark lines individually; sum bold spans across consecutive non-list prose lines
+        prose_bold = 0
+        for ln in lines:
+            if re.match(r"^(?:[-*+]\s+|\d+\.\s+|❌|✅|🔑|👉)", ln):
+                if prose_bold > max_bold:
+                    violations.append((idx, prose_bold))
+                prose_bold = 0
                 count = len(BOLD_SPAN_RE.findall(ln))
                 if count > max_bold:
                     violations.append((idx, count))
-        else:
-            count = len(BOLD_SPAN_RE.findall(para))
-            if count > max_bold:
-                violations.append((idx, count))
+            else:
+                prose_bold += len(BOLD_SPAN_RE.findall(ln))
+        if prose_bold > max_bold:
+            violations.append((idx, prose_bold))
     return violations
 
 
@@ -214,7 +219,7 @@ def _parse_markdown_table_rows(section_text: str) -> List[List[str]]:
         s = line.strip()
         if not (s.startswith("|") and s.endswith("|")):
             continue
-        cells = [c.strip() for c in s.strip("|").split("|")]
+        cells = [c.strip().replace(r"\|", "|") for c in re.split(r"(?<!\\)\|", s[1:-1])]
         raw_rows.append(cells)
 
     data_rows: List[List[str]] = []
@@ -234,9 +239,9 @@ def _parse_markdown_table_rows(section_text: str) -> List[List[str]]:
 
 
 def _extract_numbered_section(text: str, section_num: int) -> str:
-    """Return text under `## <section_num>. ...` up to the next `## ` heading."""
+    """Return text under `## <section_num>. ...` (or Chinese `、` / `．`) up to the next `## ` heading."""
     pattern = re.compile(
-        rf"^##\s+{section_num}\.\s+.*$", re.MULTILINE
+        rf"^##\s+{section_num}[.、．]\s*.*$", re.MULTILINE
     )
     m = pattern.search(text)
     if not m:
@@ -251,7 +256,7 @@ def _clean_token(cell: str) -> str:
 
 
 def check_learn_state(text: str) -> Dict[str, object]:
-    """Validate LEARN.md workspace state for Ticket 03 invariants (bilingual-safe)."""
+    """Validate LEARN.md workspace state and Term Promotion invariants (bilingual-safe)."""
     failures: List[str] = []
 
     sec2 = _extract_numbered_section(text, 2)
@@ -375,7 +380,7 @@ def check_learn_state(text: str) -> Dict[str, object]:
     }
 
 
-INFERRED_MARKER_RE = re.compile(r"(?i)(?:\*inferred\*|\binferred\b|待确认推断|未经确认)")
+INFERRED_MARKER_RE = re.compile(r"(?i)(?:\*inferred\*|待确认推断|未经确认)")
 UNVERIFIED_WHY_RE = re.compile(
     r"(?i)(?:^\s*(?:[-—–]|n/?a|none|tbd|todo|pending|unverified|unknown|guessed|assumed)\s*$|"
     r"\b(?:pending confirmation|unconfirmed|to be confirmed|tbd)\b|"
@@ -384,7 +389,7 @@ UNVERIFIED_WHY_RE = re.compile(
 
 
 def check_playbook(text: str) -> Dict[str, object]:
-    """Validate a finalized PLAYBOOK.md for Ticket 04 invariants (bilingual-safe)."""
+    """Validate a finalized PLAYBOOK.md for Stage 3 anti-hallucination and Class-level invariants (bilingual-safe)."""
     failures: List[str] = []
 
     sec1 = _extract_numbered_section(text, 1)
@@ -405,7 +410,8 @@ def check_playbook(text: str) -> Dict[str, object]:
         failures.append("playbook_schema: missing section '## 5.' (Post-Graduation Practitioner Communities)")
 
     # Check header status is not still draft-pending-confirmation
-    header_part = text[: text.find("## 1.")] if "## 1." in text else text[:400]
+    first_h2 = re.search(r"^##\s+", text, re.MULTILINE)
+    header_part = text[: first_h2.start()] if first_h2 else text
     header_clean = HTML_COMMENT_RE.sub("", header_part)
     if re.search(r"(?i)draft[-_\s]*pending|待确认草稿", header_clean):
         failures.append(
@@ -480,10 +486,10 @@ def check_playbook(text: str) -> Dict[str, object]:
             for ln in sec5_clean.splitlines()
             if ln.strip() and not re.match(r"^[-*_]{3,}$", ln.strip())
         ]
-        # Filter out pure placeholder lines like `- <Community>`
+        # Filter out unfilled template placeholders like `- <Community>`, but allow <https?://...> autolinks
         real_sec5 = [
             ln for ln in sec5_lines
-            if not re.search(r"<[^>\n]+>", ln)
+            if not re.search(r"<(?!https?://)[^>\n]+>", ln)
         ]
         if not real_sec5:
             failures.append("playbook_handoff: section '## 5.' lacks concrete practitioner community handoff content")
@@ -616,7 +622,7 @@ def validate_suite(repo_root: Path) -> List[str]:
             if needle not in ped_text:
                 errors.append(f"references/pedagogy-engine.md: missing '{needle}'")
 
-    # Templates check: LEARN.md pre-allocated single-console schema (Ticket 02)
+    # Templates check: LEARN.md pre-allocated single-console schema
     learn_tpl = repo_root / "templates" / "LEARN.md"
     if not learn_tpl.exists():
         errors.append("missing templates/LEARN.md")
@@ -638,7 +644,7 @@ def validate_suite(repo_root: Path) -> List[str]:
             if needle not in lt_text:
                 errors.append(f"templates/LEARN.md: missing required schema marker '{needle}'")
 
-    # Templates check: PLAYBOOK.md Stage 3 distillation starter (Ticket 04)
+    # Templates check: PLAYBOOK.md Stage 3 distillation starter
     pb_tpl = repo_root / "templates" / "PLAYBOOK.md"
     if not pb_tpl.exists():
         errors.append("missing templates/PLAYBOOK.md")
@@ -809,7 +815,7 @@ def validate_suite(repo_root: Path) -> List[str]:
         if total_scenarios != 14:
             errors.append(f"evals/scenarios/: expected exactly 14 scenarios (S01-S14), found {total_scenarios}")
 
-    # Master scenarios index (Ticket 07)
+    # Master scenarios index
     scenarios_index = repo_root / "evals" / "scenarios.md"
     if not scenarios_index.exists():
         errors.append("missing evals/scenarios.md")
@@ -829,7 +835,7 @@ def validate_suite(repo_root: Path) -> List[str]:
             if fname not in si_text:
                 errors.append(f"evals/scenarios.md: missing link to '{fname}'")
 
-    # Benchmark results report (Ticket 07)
+    # Benchmark results report
     results_path = repo_root / "evals" / "results.md"
     if not results_path.exists():
         errors.append("missing evals/results.md")
@@ -1193,32 +1199,133 @@ You have cleared the **Competent Practitioner** bar for this domain; long-term *
     if not res_s3["passed"]:
         failures.append(f"good_s3_stop_zh unexpectedly failed: {res_s3['failures']} (count={res_s3['prose_count']})")
 
+    # 21. Regression (escaped pipe in table): PLAYBOOK.md [INV-NO-FABRICATED-WHY] violation after \|
+    bad_pb_escaped_pipe = good_playbook.replace(
+        "| `R1` | Floating surfaces (cards, popovers, dropdown menus) | Use `shadow-raised` elevation instead of `1px` solid borders; keep `1px` borders on form inputs and structural dividers | Confirmed 2026-12-03: borders on stacked cards created visual grid noise, while removing borders from inputs broke field affordance |",
+        r"| `R1` | Floating surfaces (cards \| popovers) | Use `shadow-raised` instead of `border: 1px` | `*inferred*`: probably cleaner |",
+    )
+    res_pb_ep = check_playbook(bad_pb_escaped_pipe)
+    if res_pb_ep["passed"] or not any("INV-NO-FABRICATED-WHY" in f for f in res_pb_ep["failures"]):  # type: ignore[union-attr]
+        failures.append(f"bad_pb_escaped_pipe should have failed [INV-NO-FABRICATED-WHY]: {res_pb_ep}")
+
+    # 22. Regression (escaped pipe in table): valid LEARN.md row containing \|
+    good_learn_escaped_pipe = good_learn_en.replace(
+        "Deduplicate repeated mutating requests via unique key + cached snapshot",
+        r"Deduplicate retries via `key \| hash` + cached snapshot",
+    ).replace(
+        "Retries prevent duplicate charges -> Retries only resend transport requests; Idempotency deduplicates server state",
+        r"Retries \| backoff prevent duplicate charges -> Retries only resend transport requests",
+    )
+    res_l_ep = check_learn_state(good_learn_escaped_pipe)
+    if not res_l_ep["passed"]:
+        failures.append(f"good_learn_escaped_pipe unexpectedly failed: {res_l_ep['failures']}")
+
+    # 23. Regression (AI Slop boundary): "Spot on! You got it." triggers sycophantic_en
+    spot_on_hits = find_ai_slop("Spot on! You got it.")
+    if "sycophantic_en" not in spot_on_hits:
+        failures.append(f"spot_on_hits should include sycophantic_en, got {spot_on_hits}")
+
+    # 24. Regression (ZH template bleed): "Avoid: smoother", "🔑 Key Takeaways: ...", "👉 Next Action: ..."
+    for bleed_sample in (
+        "Avoid: smoother",
+        "🔑 Key Takeaways: 保持幂等",
+        "👉 Next Action: 写一个测试",
+    ):
+        bleed_reply = good_zh + f"\n{bleed_sample}\n"
+        res_bl = check_reply(bleed_reply, mode="micro", lang="zh")
+        if res_bl["passed"] or not any("language_parity" in f for f in res_bl["failures"]):  # type: ignore[union-attr]
+            failures.append(f"ZH bleed sample '{bleed_sample}' should have failed language_parity: {res_bl}")
+
+    # 25. Regression (INFERRED_MARKER_RE): technical word "inferred" passes while *inferred* fails
+    good_pb_inferred_word = good_playbook.replace(
+        "Keep transition duration within `120–180ms` using `cubic-bezier(0.23, 1, 0.32, 1)`",
+        "Avoid inferred any return types on exported API handlers",
+    )
+    res_pb_iw = check_playbook(good_pb_inferred_word)
+    if not res_pb_iw["passed"]:
+        failures.append(f"good_pb_inferred_word unexpectedly failed: {res_pb_iw['failures']}")
+
+    # 26. Regression (Chinese numbered headings): ## 1、... / ## 2、... in PLAYBOOK.md
+    good_playbook_zh_headings = (
+        good_playbook.replace("## 1. Context & Graduation Artifact", "## 1、背景与毕业作品")
+        .replace("## 2. Confirmed Craft Rules (Class-Level)", "## 2、已确认工艺规则")
+        .replace("## 3. Confirmed Trade-Offs & Rejections", "## 3、已确认取舍与拒绝项")
+        .replace("## 4. Pending `*inferred*` Rules (Must Be Empty Before Finalizing)", "## 4、待确认 `*inferred*` 规则")
+        .replace("## 5. Post-Graduation Practitioner Communities (Wisdom Handoff)", "## 5、毕业后从业者社区")
+    )
+    res_pb_zh = check_playbook(good_playbook_zh_headings)
+    if not res_pb_zh["passed"]:
+        failures.append(f"good_playbook_zh_headings unexpectedly failed: {res_pb_zh['failures']}")
+
+    # 27. Regression (bolding restraint): lead-in line directly above a 3-bullet list with 1 bold title per bullet
+    leadin_plus_bullets = (
+        "Here are three default tracks:\n"
+        "- **Track 1**: Responsive layouts and grid debugging.\n"
+        "- **Track 2**: Component state and API error handling.\n"
+        "- **Track 3**: Performance profiling and accessibility.\n"
+    )
+    bold_mixed = find_excessive_bold_paragraphs(leadin_plus_bullets, max_bold=2)
+    if bold_mixed:
+        failures.append(f"leadin_plus_bullets unexpectedly flagged excessive bolding: {bold_mixed}")
+
+    # 28. Regression (Section 5 autolinks): <https://...> autolinks pass while <Community> placeholder fails
+    sec5_start = good_playbook.index("## 5. Post-Graduation Practitioner Communities")
+    pb_autolink = (
+        good_playbook[:sec5_start]
+        + "## 5. Post-Graduation Practitioner Communities (Wisdom Handoff)\n\n"
+        + "- MDN Web Docs CSS specs: <https://developer.mozilla.org/en-US/docs/Web/CSS>\n"
+        + "- W3C Working Group drafts: <https://www.w3.org/TR/>\n"
+    )
+    res_pb_al = check_playbook(pb_autolink)
+    if not res_pb_al["passed"]:
+        failures.append(f"pb_autolink unexpectedly failed: {res_pb_al['failures']}")
+    pb_placeholder = (
+        good_playbook[:sec5_start]
+        + "## 5. Post-Graduation Practitioner Communities (Wisdom Handoff)\n\n"
+        + "- <Community 1>\n"
+    )
+    res_pb_ph = check_playbook(pb_placeholder)
+    if res_pb_ph["passed"] or not any("playbook_handoff" in f for f in res_pb_ph["failures"]):  # type: ignore[union-attr]
+        failures.append(f"pb_placeholder should have failed playbook_handoff: {res_pb_ph}")
+
     if failures:
         print("SELF-TEST FAILED:")
         for item in failures:
             print(f"  - {item}")
         return 1
-    print("SELF-TEST PASSED (20/20 checks green)")
+    print("SELF-TEST PASSED (28/28 checks green)")
     return 0
 
 
+def _read_input(path: Path) -> Optional[str]:
+    """Read UTF-8 text from a file path or stdin ('-'), reporting a clean error if unreadable."""
+    if str(path) == "-":
+        return sys.stdin.read()
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"FAIL | cannot read file '{path}': {exc.strerror or exc}")
+        return None
+
+
 def main(argv: Optional[List[str]] = None) -> int:
+    default_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Seam 1 eval suite & reply contract checker for zsh-learn")
     parser.add_argument("--self-test", action="store_true", help="Run built-in unit checks")
     sub = parser.add_subparsers(dest="cmd")
 
     p_val = sub.add_parser("validate-suite", help="Validate SKILL.md, references, rubric, and scenarios")
-    p_val.add_argument("--root", type=Path, default=Path.cwd(), help="Repository root path")
+    p_val.add_argument("--root", type=Path, default=default_root, help="Repository root path")
 
     p_rep = sub.add_parser("check-reply", help="Check a Markdown reply file against Seam 1 rules")
     p_rep.add_argument("file", type=Path, help="Path to Markdown reply file (or '-' for stdin)")
     p_rep.add_argument("--mode", choices=list(BUDGETS.keys()), required=True)
     p_rep.add_argument("--lang", choices=["zh", "en"], required=True)
 
-    p_learn = sub.add_parser("check-learn", help="Check a LEARN.md file for Ticket 03 state invariants")
+    p_learn = sub.add_parser("check-learn", help="Check a LEARN.md file for workspace state and Term Promotion invariants")
     p_learn.add_argument("file", type=Path, help="Path to LEARN.md file (or '-' for stdin)")
 
-    p_pb = sub.add_parser("check-playbook", help="Check a finalized PLAYBOOK.md file for Ticket 04 invariants")
+    p_pb = sub.add_parser("check-playbook", help="Check a finalized PLAYBOOK.md file for Stage 3 and anti-hallucination invariants")
     p_pb.add_argument("file", type=Path, help="Path to PLAYBOOK.md file (or '-' for stdin)")
 
     args = parser.parse_args(argv)
@@ -1236,10 +1343,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     if args.cmd == "check-reply":
-        if str(args.file) == "-":
-            content = sys.stdin.read()
-        else:
-            content = args.file.read_text(encoding="utf-8")
+        content = _read_input(args.file)
+        if content is None:
+            return 1
         result = check_reply(content, mode=args.mode, lang=args.lang)
         status = "PASS" if result["passed"] else "FAIL"
         print(f"{status} | prose_count={result['prose_count']} | budget={result['budget']}")
@@ -1248,10 +1354,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0 if result["passed"] else 1
 
     if args.cmd == "check-learn":
-        if str(args.file) == "-":
-            content = sys.stdin.read()
-        else:
-            content = args.file.read_text(encoding="utf-8")
+        content = _read_input(args.file)
+        if content is None:
+            return 1
         result = check_learn_state(content)
         status = "PASS" if result["passed"] else "FAIL"
         print(
@@ -1263,10 +1368,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0 if result["passed"] else 1
 
     if args.cmd == "check-playbook":
-        if str(args.file) == "-":
-            content = sys.stdin.read()
-        else:
-            content = args.file.read_text(encoding="utf-8")
+        content = _read_input(args.file)
+        if content is None:
+            return 1
         result = check_playbook(content)
         status = "PASS" if result["passed"] else "FAIL"
         print(

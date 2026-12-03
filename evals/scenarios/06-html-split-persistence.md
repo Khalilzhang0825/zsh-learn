@@ -1,4 +1,4 @@
-# Seam 1 Scenarios: `Split Lab` Routing, In-Place HTML Persistence & Quick Mode × HTML Gate (Ticket 06)
+# Seam 1 Scenarios: `Split Lab` Routing, In-Place HTML Persistence & Quick Mode × HTML Gate
 
 Modular multi-phase behavioral scenario validating deterministic **Cognitive-Shape Dual-Layout Routing** to **`Split Lab`** on a hands-on parameter-play, **AI Slop** vs. **High-Leverage Terminology** rewrite, and dense lookup task, **Seam 2** verification (`--layout split-lab`), **in-place** `aids/<slug>.html` iteration with `LEARN.md` Aids Index synchronization (zero `v2`/`final` duplicates), and the mandatory **Quick Mode × HTML** 1-line ask-before-write gate (`[INV-NO-POLLUTION]`).
 

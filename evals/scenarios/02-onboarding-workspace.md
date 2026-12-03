@@ -1,4 +1,4 @@
-# Seam 1 Scenarios: Propose-First Onboarding, Domain Environment Routing, Zero-Pollution Workspace & Source Honesty (Ticket 02)
+# Seam 1 Scenarios: Propose-First Onboarding, Domain Environment Routing, Zero-Pollution Workspace & Source Honesty
 
 Modular behavioral scenarios validating Entry A & Entry B **Propose-First Onboarding**, complete **Domain Environment** routing (`Kind`, Aesthetic `Wicked`, Non-Aesthetic `Wicked`, `Hybrid`), out-of-repo **Learning Workspace** isolation, deterministic sandbox fallback, dual-path resumption, **Quick Mode** → **Learning Workspace** upgrade, and online/offline **Primary Source Honesty**.
 
