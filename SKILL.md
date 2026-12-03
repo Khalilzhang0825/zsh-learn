@@ -21,9 +21,11 @@ Load each reference on its trigger branch rather than guessing rules from memory
 - [references/output-and-style.md](references/output-and-style.md) — **Always load before replying.** Single source of truth for Full 5-Part **Turn Rhythm**, **Compact Feedback Rhythm**, prose-only length budgets, restrained bolding, and Chinese/English anti-**AI Slop** replacements.
 - [references/pedagogy-engine.md](references/pedagogy-engine.md) — **Load for every teaching turn, onboarding, workspace transition, and recalibration.** Single source of truth for **Quick Mode** (Entry C/D), **Circuit Breakers** (§2), **Propose-First Onboarding** (Entry A/B), `Kind`/`Wicked`/`Hybrid` **Domain Environment** routing, zero-pollution workspace/sandbox/resume & Quick Mode upgrade, and **Primary Source Honesty** (§3).
 - [templates/LEARN.md](templates/LEARN.md) — **Load when creating, upgrading into, or resuming a persistent Learning Workspace.** Single-console workspace schema pre-allocating Mission & Domain Environment, Sub-Module Stages, `Promoted` vs. `In-Flight Candidates` terms, Misconceptions & Spaced Review Queue, Aids Index, and Verified Primary Sources.
+- [references/html-visual-system.md](references/html-visual-system.md) — **Load only when a concept may clear the 4-trigger Non-Prose Necessity Gate** (dynamic parameter simulation, interactive AI Slop vs. High-Leverage Terminology workbench, multi-step visual state machine, or dense printable reference). Single source of truth for HTML restraint (skip HTML when prose suffices), WCAG AA light-first tokens, anti-**AI Slop** visual bans, **`Essay Flow`** layout, and **Seam 2** checks (`scripts/check_html_aid.py`).
+- [templates/aid-essay-flow.html](templates/aid-essay-flow.html) — **Load when generating an `Essay Flow` Interactive Teaching Aid.** Zero-dependency 660px narrative starter with wide-screen floating sidenotes, inline non-destructive simulation, and print styling.
 <!-- EXTENSION-POINTERS: Downstream tickets add pointers here:
   - Ticket 04: templates/PLAYBOOK.md (Stage 3 distilled craft rules)
-  - Tickets 05-06: references/html-visual-system.md (Non-Prose Necessity Gate, Essay Flow & Split Lab)
+  - Ticket 06: templates/aid-split-lab.html (Split Lab workbench, cognitive-shape router, in-place HTML iteration & Quick Mode x HTML ask-before-write gate)
 -->
 
 ## Execution Loop
