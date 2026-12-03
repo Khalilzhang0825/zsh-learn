@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{TITLE}} · zsh-learn</title>
+  <!--
+    zsh-learn Interactive Teaching Aid — Layout: Split Lab (42/58 sticky two-pane workbench)
+    Use when hands-on parameter play, AI-Slop-vs-Brain-API comparison, or dense lookup leads.
+    Zero external dependencies. Paper-white workbench + Okabe-Ito colorblind-safe tokens.
+  -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; }
+    :root {
+      --bg-rail: #f7f7f5;
+      --bg-bench: #ffffff;
+      --bg-panel: #fcfcfa;
+      --ink: #161614;
+      --ink-secondary: #52524c;
+      --ink-muted: #76766e;
+      --border: #e3e3dc;
+      --border-strong: #c8c8be;
+      --blue: #0072b2;
+      --blue-bg: #eef6fb;
+      --green: #008a64;
+      --green-bg: #edf8f4;
+      --red: #c44900;
+      --red-bg: #fdf1ec;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    body { background: var(--bg-rail); color: var(--ink); font-family: var(--sans); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    .grid { display: grid; grid-template-columns: 1fr; min-height: 100vh; }
+    @media (min-width: 960px) { .grid { grid-template-columns: 42% 58%; } }
+    .left { padding: 2.4rem 2rem 4rem; border-right: 1px solid var(--border); background: var(--bg-rail); }
+    .right { background: var(--bg-bench); padding: 1.5rem 2rem 4rem; }
+    @media (min-width: 960px) { .right { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; } }
+    .badge { display: inline-block; font: 600 0.72rem var(--mono); color: var(--blue); background: var(--blue-bg); padding: 0.2rem 0.55rem; border-radius: 4px; margin-bottom: 0.85rem; }
+    h1 { font: 700 1.8rem/1.28 var(--sans); letter-spacing: -0.025em; margin-bottom: 0.75rem; }
+    .sub { font-size: 0.94rem; color: var(--ink-secondary); margin-bottom: 1.6rem; }
+    .chapter { padding: 1rem 1.05rem; border-radius: 6px; border: 1px solid transparent; margin-bottom: 0.8rem; cursor: pointer; transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out); }
+    .chapter:hover { background: rgba(0, 0, 0, 0.025); }
+    .chapter.active { background: #fff; border-color: #dcdcd3; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .ch-meta { display: flex; justify-content: space-between; font: 600 0.72rem var(--mono); margin-bottom: 0.35rem; }
+    .ch-num { color: var(--blue); }
+    .ch-hint { color: var(--ink-muted); font-weight: 500; }
+    .chapter h3 { font-size: 0.98rem; font-weight: 650; margin-bottom: 0.35rem; }
+    .chapter p { font-size: 0.88rem; color: var(--ink-secondary); }
+    .tabbar { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 0.85rem; margin-bottom: 1.25rem; gap: 0.75rem; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 0.35rem; background: #f3f3ef; padding: 3px; border-radius: 6px; }
+    .tab { font: 500 0.82rem var(--sans); border: none; background: transparent; color: var(--ink-secondary); padding: 0.38rem 0.85rem; border-radius: 4px; cursor: pointer; transition: all 150ms var(--ease-out); }
+    .tab.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.08); font-weight: 600; }
+    .bench-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .panel { border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel); padding: 1.25rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .chip { font: 500 0.78rem var(--mono); padding: 0.32rem 0.72rem; border-radius: 4px; border: 1px solid var(--border-strong); background: #fff; color: var(--ink-secondary); cursor: pointer; transition: all 150ms var(--ease-out); }
+    .chip.on { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); font-weight: 600; }
+    .chip:active { transform: scale(0.97); }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    @media print { .grid { display: block; } .right { position: static; height: auto; } .tabs, .chips { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <aside class="left">
+      <span class="badge">ZSH-LEARN · {{DOMAIN}} · SPLIT LAB</span>
+      <h1>{{TOPIC_TITLE}}</h1>
+      <p class="sub">{{ONE_LINE_GUIDE_INSTRUCTION}}</p>
+
+      <div class="chapter active" data-tab="sim">
+        <div class="ch-meta"><span class="ch-num">01 / 核心机制</span><span class="ch-hint">右侧联动 →</span></div>
+        <h3>{{CHAPTER_1_TITLE}}</h3>
+        <p>{{CHAPTER_1_CONCISE_BODY}}</p>
+      </div>
+
+      <div class="chapter" data-tab="bench">
+        <div class="ch-meta"><span class="ch-num">02 / 术语操控 AI</span><span class="ch-hint">右侧联动 →</span></div>
+        <h3>{{CHAPTER_2_TITLE}}</h3>
+        <p>{{CHAPTER_2_CONCISE_BODY}}</p>
+      </div>
+
+      <div class="chapter" data-tab="ref">
+        <div class="ch-meta"><span class="ch-num">03 / 速查卡</span><span class="ch-hint">右侧联动 →</span></div>
+        <h3>{{CHAPTER_3_TITLE}}</h3>
+        <p>{{CHAPTER_3_CONCISE_BODY}}</p>
+      </div>
+    </aside>
+
+    <main class="right">
+      <div class="tabbar">
+        <div class="tabs">
+          <button class="tab active" data-t="sim" type="button">交互模拟器</button>
+          <button class="tab" data-t="bench" type="button">AI 术语工作台</button>
+          <button class="tab" data-t="ref" type="button">速查卡</button>
+        </div>
+        <span class="num" style="font-size:0.74rem; color:var(--ink-muted);">STICKY WORKBENCH</span>
+      </div>
+      <div class="bench-body" id="benchBody">
+        <div class="panel">{{INITIAL_TAB_CONTENT}}</div>
+      </div>
+    </main>
+  </div>
+  <script>
+    // Bind chapter <-> tab sync; keep active sliders outside innerHTML updates.
+    const tabs = [...document.querySelectorAll('.tab')];
+    const chapters = [...document.querySelectorAll('.chapter')];
+    function selectTab(name) {
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.t === name));
+      chapters.forEach(c => c.classList.toggle('active', c.dataset.tab === name));
+    }
+    tabs.forEach(t => t.addEventListener('click', () => selectTab(t.dataset.t)));
+    chapters.forEach(c => c.addEventListener('click', () => selectTab(c.dataset.tab)));
+  </script>
+</body>
+</html>
