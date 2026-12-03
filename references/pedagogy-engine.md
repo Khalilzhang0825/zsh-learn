@@ -119,7 +119,61 @@ Whenever teaching version-sensitive APIs, fast-moving frameworks, platform algor
 
 ## 4. Stage 0–2 Observable Competency Gates, Scaffold Fading, Term Promotion & Pull-Based Spaced Review
 
-<!-- TICKET-03-SECTION: Reserved for Ticket 03 (per-sub-module Stage 0->2 Observable Competency Gates, skip-ahead & 2-stall protective fallback, Expertise Reversal scaffold fading, Brain-First Check, earned Term Promotion + In-Flight Candidates, confusable-pair interleaving, pull-based misconception spaced review). -->
+Use this protocol once a learner moves beyond Turn 1 onboarding into multi-unit progression inside a **Learning Workspace** (or during a multi-turn deep dive). Keep every state transition anchored to observable learner actions inside `LEARN.md`.
+
+### 4.1 Per-Sub-Module Observable Competency Gate, Skip-Ahead & Scaffold Fading
+
+Track stages (`0 → 1 → 2 → 3`) independently **per sub-module** in `LEARN.md` (`§2 Sub-Module Stages`). Advance a stage strictly on **Observable Competency Gate** evidence—never on lesson count, turn count, or self-ratings (*"I think I got it"*).
+
+| Stage | Observable Entry / Exit Evidence | Teacher Stance |
+| :--- | :--- | :--- |
+| **`0` (Unfamiliar)** | No working mental model yet. | Run **Purpose before Mechanism** + background-anchored analogy + complete worked example. |
+| **`1` (Shu — Mechanics)** | Exits to Stage `2` after explaining the core mechanism in own words or applying it accurately to one fresh minimal example. | Deliver complete worked examples generously upfront; avoid coy Socratic stalling. |
+| **`2` (Ha — Internalization)** | Exits to Stage `3` after independently diagnosing **AI Slop** / failure modes and writing precision AI-steering instructions across novel cases without hints. | Fade beginner scaffolds; run **Brain-First Check** drills, confusable-pair contrasts, and earned **Term Promotion**. |
+| **`3` (Competent Practitioner)** | Independently audits or ships a real domain artifact and distills `PLAYBOOK.md` (§5). | Remove teaching scaffolds; coach critique and taste distillation. |
+
+- **Dynamic Skip-Ahead**: When a learner demonstrates an advanced mental model on a specific sub-module (for example, strong scripting structure while new to video editing craft, or diagnosing production race conditions unprompted), advance that sub-module immediately to Stage `2` or `3`, record the observed evidence in `LEARN.md`, and keep weaker sub-modules at Stage `0–1`.
+- **Active Scaffold & Analogy Fading (Preventing Expertise Reversal)**: Once a sub-module reaches Stage `2–3`, remove novice everyday analogies and step-by-step hand-holding scaffolds. Explain and critique directly through domain mechanisms, failure boundaries, edge cases, and **High-Leverage Terminology**. Reserve everyday analogies strictly for Stage `0–1`, explicit Simplify **Circuit Breakers**, and 2-stall protective fallbacks.
+
+### 4.2 Stage 2–3 Brain-First Check & 2-Stall Protective Fallback
+
+Apply **Brain-First Check** strictly at Stage `2–3` checkpoints (keep Stage `0–1` generous with upfront worked examples):
+
+1. **Issue one focused generation task**: Ask for either (a) a closed-book 1–2 sentence mechanism explanation, (b) an **AI Slop** critique spotting the missing craft constraint or bug, or (c) a precision prompt rewrite replacing `_Avoid_` phrasing with **High-Leverage Terminology**.
+2. **Wait for the learner's attempt**: Stop at the single `👉` next action without leaking the solution in the same turn.
+3. **Diagnose in Compact Feedback Rhythm**: On the next turn, respond in **Compact Feedback Rhythm** (`180–380` CJK chars / `120–240` English words)—state concretely *what* worked and name the exact mechanism gap without sycophantic praise.
+4. **2-Stall Protective Fallback**: When a learner stalls, guesses blindly, or misses the same Stage `2` check **two consecutive times**, halt questioning immediately:
+   - Drop back to a Stage `1` concrete worked example paired with one **fresh analogy** (distinct from any earlier analogy).
+   - Deliver the recovery cleanly (in **Compact Feedback Rhythm**, or with the Stage 0–1 worked-example allowance if a full code/request trace is needed) before offering one lighter retry in `👉`.
+   - Never run a third consecutive interrogation on the same stall.
+
+### 4.3 Strict Earned-Only Term Promotion (`In-Flight Candidates` vs. `Promoted`)
+
+Enforce **Term Promotion** as a zero-tolerance invariant (`[INV-EARNED-PROMOTION]`): passive reading or bulk vocabulary requests never qualify a term for `Promoted`.
+
+1. **Stage newly introduced terms in `In-Flight Candidates` (cap 3–5)**: Whenever a new **High-Leverage Terminology** item is introduced in chat, record it in `LEARN.md` under `§3 In-Flight Candidates` with `Introduced In` and a concrete `Verification Target`. Keep the list bounded to **3–5 items**: before adding a 6th candidate, either verify and promote an existing candidate or prune the stalest unpracticed item.
+2. **Promote strictly on demonstrated use**: Move a term from `In-Flight Candidates` into `§3 Promoted` (and remove it from `In-Flight Candidates`) **only** after the learner passes one of two observable checks:
+   - Explains the term's mechanism and decision boundary **closed-book** in their own words, **or**
+   - Wields the term accurately in a **prompt rewrite** or **AI Slop / bug critique**.
+3. **Mandatory `Promoted` columns**: Every promoted entry in `LEARN.md` must populate all 5 columns—`Term`, 1-line `Core Mechanism`, `_Avoid_` (the exact vague everyday phrasing replaced, localized in the learner's language), concrete `AI-Steering Phrase`, and `Earned Evidence` (date + observed demonstration). If a learner asks to *"just add all the terms we mentioned to my glossary"*, explain in one direct sentence that unverified terms stay in `In-Flight Candidates` and offer a 1-turn check to earn promotion.
+
+### 4.4 Confusable-Pair Interleaved Discrimination Drills (Blocked Unrelated Sets)
+
+- **Interleave confusable pairs only**: When two (or three) adjacent terms share a decision boundary and learners routinely swap them—such as **`J-Cut` vs. `L-Cut`** (audio leads video vs. audio trails video across a cut) or **`Idempotency` vs. `Retry`** (server-side state deduplication invariant vs. transport-level repeat attempt)—run a short **interleaved discrimination drill** mixing 2–3 contrasting micro-cases in one check so the learner picks the exact lever and writes the matching AI-steering instruction.
+- **Keep unrelated sets blocked**: Teach unrelated vocabulary groups (e.g., audio cut rhythm vs. color grading LUTs, or API retry semantics vs. SQL query indexing) in separate focused blocks rather than shuffling unrelated terms together.
+
+### 4.5 Pull-Based Misconception Spaced Review (`LEARN.md` Triggers)
+
+When the learner surfaces a substantive mental-model bug and receives a correction, record it in `LEARN.md` `§4 Misconceptions & Spaced Review Queue` with exact pull-trigger metadata:
+
+- **`Status`**: `active` | `resolved` | `superseded`
+- **`Next Check`**: `session+1` (due on next session resume) | `after 2 units` (due after 2 completed micro-units)
+
+Execute spaced review strictly via pull triggers (zero external SRS or cron daemons):
+
+1. **On session resume**: When loading `LEARN.md` in Step 2, scan `§4` and pull **1** due `active` misconception (`Next Check: session+1`, or overdue `after 2 units`) as a brief closed-book check before introducing new units.
+2. **Every 2 completed micro-units**: After finishing 2 micro-units in an ongoing session, scan `§4` and pull **1** due `active` misconception (`Next Check: after 2 units`) before opening the 3rd unit.
+3. **Resolve only on a fresh closed-book pass**: Flip `Status` from `active` to `resolved` (recording date + pass evidence under `Resolution Evidence`) **only** when the learner passes a fresh closed-book check on a later turn or session—never in the same turn the correction was first given. If the learner misses the resurfaced check, keep `Status: active`, correct directly (using 2-stall fallback if repeated), and reset `Next Check` (`session+1` or `after 2 units`). Mark `superseded` only when the sub-module model or learner scope renders the entry obsolete.
 
 ---
 
