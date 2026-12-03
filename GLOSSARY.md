@@ -24,6 +24,10 @@ _Avoid_: 简易版, 浅层模式
 Precision domain concepts internalized through demonstrated use that act as a learner's mental API for commanding AI and spotting generic output.
 _Avoid_: 黑话清单, 专业词汇表, 提示词模板
 
+**AI Slop**:
+Statistical-average, generic AI output produced when vague adjectives leave critical craft decisions unspecified, or when models default to overused visual and prose clichés.
+_Avoid_: AI味模板, 低质输出, 敷衍回答
+
 **Interactive Teaching Aid**:
 A zero-dependency, single-file HTML artifact used strictly for mechanisms, contrasts, or reference lookups that static prose cannot effectively convey. Routed to either Essay Flow or Split Lab based on cognitive shape.
 _Avoid_: 网页课件, Bento 卡片, PPT

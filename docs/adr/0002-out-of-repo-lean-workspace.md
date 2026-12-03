@@ -10,5 +10,6 @@ By default, `zsh-learn` stores every persistent Learning Workspace outside the u
 ## Consequences
 
 - Zero pollution of active engineering or content repositories by default.
+- In workspace-sandboxed harnesses (such as Codex `workspace-write` or restricted IDE file tools) where writing outside the current directory is blocked, the skill must never fail silently or dump files at the repo root; instead, on first persistence it offers a 1-line choice between an isolated local `.learn/<topic-slug>/` subfolder (reminding the user to add `.learn/` to `.gitignore`) or staying in zero-file Quick Mode with a copyable `LEARN.md` snapshot at session end. Session resumption checks both `~/learning-workspaces/<topic-slug>/LEARN.md` and `./.learn/<topic-slug>/LEARN.md`.
 - Learners open one file (`LEARN.md`) to see their mission, Domain Environment diagnosis, graduated High-Leverage Terminology, corrected misconceptions, and verified sources.
 - `PLAYBOOK.md` stays cleanly separated as a portable Stage 3 output that learners can copy straight into any future AI project.
