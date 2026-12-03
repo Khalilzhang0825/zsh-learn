@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<!-- TEMPLATE-SLOT: Set lang to the learner's native language (e.g., "zh-CN" or "en"). -->
+<html lang="en" data-layout="essay-flow">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- TEMPLATE-SLOT: Replace title with the target concept name. -->
+  <title>Essay Flow · Audio-Visual Cut Offset (J-Cut vs. L-Cut)</title>
+  <style>
+    /* =========================================================================
+       UNIFIED WCAG AA TOKEN CONTRACT (Light-First, Okabe-Ito, Latin-First)
+       Text contrast >= 4.6:1 on paired surfaces; stroke contrast >= 3.0:1
+       ========================================================================= */
+    :root {
+      --bg: #ffffff;          --bg-subtle: #f7f7f5;  --bg-stage: #fafaf8;
+      --ink: #171715;         --ink-secondary: #4e4e48; --ink-muted: #64645c;
+      --border: #e5e5df;      --border-strong: #c8c8be;
+      --blue: #006ba6;        --blue-bg: #eef6fb;
+      --green: #007554;       --green-bg: #edf8f4;
+      --orange: #945700;      --orange-bg: #fdf6e9;  --orange-stroke: #c97a00;
+      --red: #b84200;         --red-bg: #fdf1ec;
+      --serif: "Iowan Old Style", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      padding: 4rem 1.5rem 6rem;
+    }
+
+    /* =========================================================================
+       ESSAY FLOW LAYOUT (660px measure, zero top-bar chrome, >=1080px sidenotes)
+       ========================================================================= */
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    .col {
+      max-width: 660px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    @media (min-width: 1080px) {
+      .col {
+        margin: 0 0 0 80px;
+      }
+    }
+
+    .kicker {
+      font: 600 0.78rem/1.4 var(--mono);
+      color: var(--blue);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font: 700 clamp(1.95rem, 4vw, 2.75rem)/1.2 var(--serif);
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 1.05rem;
+    }
+
+    .lead {
+      font-size: 1.1rem;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+      margin-bottom: 2.4rem;
+    }
+
+    h2 {
+      font: 700 1.45rem/1.35 var(--serif);
+      color: var(--ink);
+      margin: 2.8rem 0 0.9rem;
+    }
+
+    .prose-block {
+      position: relative;
+      margin-bottom: 1.2rem;
+    }
+
+    .prose-block p {
+      font-size: 1.03rem;
+      line-height: 1.82;
+      color: var(--ink);
+    }
+
+    .term {
+      font: 600 0.88em var(--mono);
+      color: var(--blue);
+      background: var(--blue-bg);
+      padding: 0.08rem 0.36rem;
+      border-radius: 3px;
+    }
+
+    .term-green {
+      color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .term-red {
+      color: var(--red);
+      background: var(--red-bg);
+    }
+
+    /* Floating margin sidenotes at >= 1080px, inline below 1080px */
+    .sidenote {
+      display: block;
+      font-size: 0.84rem;
+      line-height: 1.62;
+      color: var(--ink-muted);
+      border-left: 2px solid var(--border);
+      padding-left: 0.85rem;
+      margin: 0.65rem 0 1.25rem;
+    }
+
+    .sidenote strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    @media (min-width: 1080px) {
+      .sidenote {
+        position: absolute;
+        left: calc(100% + 44px);
+        top: 0.15rem;
+        width: 240px;
+        margin: 0;
+        border-left: 1px solid var(--border);
+      }
+    }
+
+    /* =========================================================================
+       INLINE PLAYABLE SIMULATION STAGE
+       ========================================================================= */
+    .inline-sim {
+      margin: 2rem -1rem 2.2rem;
+      padding: 1.35rem 1.4rem;
+      background: var(--bg-stage);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (min-width: 720px) {
+      .inline-sim {
+        margin: 2rem -2rem 2.2rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+    }
+
+    .sim-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .sim-title {
+      font: 600 0.8rem/1.3 var(--mono);
+      color: var(--ink-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .sim-badge {
+      font: 600 0.78rem/1.3 var(--mono);
+      font-variant-numeric: tabular-nums;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .sim-badge[data-state="jcut"] {
+      color: var(--blue);
+      background: var(--blue-bg);
+      border-color: var(--blue);
+    }
+
+    .sim-badge[data-state="lcut"] {
+      color: var(--green);
+      background: var(--green-bg);
+      border-color: var(--green);
+    }
+
+    .sim-badge[data-state="hard"] {
+      color: var(--red);
+      background: var(--red-bg);
+      border-color: var(--red);
+    }
+
+    .svg-frame {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.75rem;
+      overflow: hidden;
+    }
+
+    .svg-frame svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+      margin-top: 1rem;
+      padding-top: 0.95rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .pill {
+      font: 500 0.82rem/1.2 var(--sans);
+      background: var(--bg);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 0.34rem 0.85rem;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+
+    .pill:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .pill.on {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .pill:active {
+      transform: scale(0.97);
+    }
+
+    .pill:focus-visible,
+    .chip:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    .slider-box {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      font: 500 0.76rem/1.2 var(--mono);
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-meta strong {
+      color: var(--ink);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .sim-caption {
+      margin-top: 0.85rem;
+      font-size: 0.91rem;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+    }
+
+    /* =========================================================================
+       INLINE TERMINOLOGY REWRITE COMPARATOR (AI Slop vs. High-Leverage Terms)
+       ========================================================================= */
+    .rewrite-box {
+      margin: 1.8rem 0 2.2rem;
+      padding: 1.25rem 1.35rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .chip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
+    .chip {
+      font: 500 0.78rem/1.2 var(--mono);
+      padding: 0.34rem 0.72rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+
+    .chip:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .chip.on {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .chip:active {
+      transform: scale(0.97);
+    }
+
+    .diff-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+    }
+
+    @media (min-width: 640px) {
+      .diff-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .diff-col {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.95rem 1rem;
+      font-size: 0.9rem;
+      line-height: 1.65;
+    }
+
+    .diff-col h3 {
+      font: 600 0.74rem/1.3 var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .diff-col.is-slop h3 {
+      color: var(--red);
+    }
+
+    .diff-col.is-precise h3 {
+      color: var(--green);
+    }
+
+    .diff-note {
+      margin-top: 0.65rem;
+      font: 500 0.78rem/1.5 var(--mono);
+      color: var(--ink-muted);
+    }
+
+    .summary-strip {
+      margin-top: 2.2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pill, .chip {
+        transition: none;
+      }
+    }
+
+    /* =========================================================================
+       PRINT STYLESHEET (Deterministic Light Paper Output)
+       ========================================================================= */
+    @media print {
+      body {
+        background: #ffffff;
+        color: #000000;
+        padding: 0.5rem 0;
+      }
+      .col {
+        max-width: 100%;
+        margin: 0;
+      }
+      .sidenote {
+        position: static;
+        width: auto;
+        margin: 0.5rem 0 1rem;
+        border-left: 2px solid #999999;
+        color: #333333;
+      }
+      .controls,
+      .chip-bar {
+        display: none !important;
+      }
+      .inline-sim,
+      .rewrite-box {
+        margin: 1rem 0;
+        border: 1px solid #bbbbbb;
+        background: #ffffff;
+        background-image: none;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="col">
+      <!-- TEMPLATE-SLOT: Coordinate kicker, H1 title, and upfront intuition lead -->
+      <div class="kicker">Video Editing · Hybrid · Essay Flow</div>
+      <h1>Why Hard Cuts Feel Choppy—and How Audio Lead-In Fixes Them</h1>
+      <p class="lead">
+        Viewers tolerate a sudden picture switch effortlessly when their ears already crossed the boundary half a second earlier.
+        Separating the audio edit point from the video edit point turns jarring jumps into invisible continuity.
+      </p>
+
+      <h2>1. The Sensory Seam Behind Every Cut</h2>
+      <div class="prose-block">
+        <p>
+          When video and audio switch on the exact same frame, both visual cortex and auditory attention reset simultaneously.
+          That double reset registers as a mechanical jolt, especially during talking-head pivots or B-roll cutaways.
+        </p>
+        <aside class="sidenote">
+          <strong>Perceptual rule:</strong> Ears lead eyes in conversational scenes. Hearing the next speaker or room tone
+          <span class="tabular">0.4s–0.8s</span> early primes the brain to expect the incoming frame.
+        </aside>
+      </div>
+
+      <div class="prose-block">
+        <p>
+          Editors break that double reset by staggering the tracks into a <span class="term">J-Cut</span> (incoming audio starts before the visual cut)
+          or an <span class="term term-green">L-Cut</span> (outgoing audio lingers after the visual cut).
+          Drag the offset below to see how the overlap zone moves across the fixed video boundary.
+        </p>
+      </div>
+
+      <!-- TEMPLATE-SLOT: Inline Playable Simulation (Non-Destructive Slider Updates) -->
+      <section class="inline-sim" aria-label="Interactive cut offset timeline">
+        <div class="sim-header">
+          <span class="sim-title">INTERACTIVE TIMELINE · AUDIO CUT OFFSET</span>
+          <span id="stateBadge" class="sim-badge" data-state="jcut">J-Cut · -0.6s Audio Pre-Lap</span>
+        </div>
+
+        <div class="svg-frame">
+          <svg viewBox="0 0 640 210" role="img" aria-label="Video and audio track overlap diagram">
+            <defs>
+              <!-- Explicit color-bound SVG markers (never currentColor inside defs) -->
+              <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
+              </marker>
+              <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue)" />
+              </marker>
+              <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--green)" />
+              </marker>
+              <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--orange-stroke)" />
+              </marker>
+            </defs>
+
+            <!-- Time axis labels -->
+            <text x="16" y="24" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="var(--ink-muted)">TRACK</text>
+            <text x="340" y="24" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="var(--ink-secondary)">VIDEO CUT (0.0s)</text>
+
+            <!-- Video Track (fixed cut at x=340) -->
+            <text x="16" y="72" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="var(--ink-secondary)">VIDEO</text>
+            <rect x="86" y="46" width="252" height="40" rx="4" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.2" />
+            <text x="212" y="70" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink-secondary)">Shot A · Speaker Setup</text>
+
+            <rect x="342" y="46" width="278" height="40" rx="4" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.4" />
+            <text x="481" y="70" text-anchor="middle" font-size="12" font-weight="600" fill="var(--blue)">Shot B · Reaction / B-Roll</text>
+
+            <!-- Audio Track (dynamic split controlled by offsetSlider) -->
+            <text x="16" y="136" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="var(--ink-secondary)">AUDIO</text>
+            <rect id="audioARect" x="86" y="110" width="172" height="40" rx="4" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.2" />
+            <text id="audioALabel" x="172" y="134" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink-secondary)">Audio A</text>
+
+            <rect id="audioBRect" x="262" y="110" width="358" height="40" rx="4" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1.4" />
+            <text id="audioBLabel" x="441" y="134" text-anchor="middle" font-size="12" font-weight="600" fill="var(--green)">Audio B · Incoming Line</text>
+
+            <!-- Overlap highlight zone -->
+            <rect id="overlapZone" x="260" y="38" width="80" height="120" rx="3" fill="var(--orange-stroke)" fill-opacity="0.14" stroke="var(--orange-stroke)" stroke-dasharray="4 3" stroke-width="1.3" />
+            <text id="overlapTag" x="300" y="176" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" fill="var(--orange)">PRE-LAP 0.6s</text>
+
+            <!-- Direction arrow showing audio lead or lag -->
+            <line id="offsetArrow" x1="340" y1="192" x2="264" y2="192" stroke="var(--blue)" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+            <!-- Fixed video cut hairline -->
+            <line x1="340" y1="32" x2="340" y2="162" stroke="var(--ink)" stroke-dasharray="3 3" stroke-width="1.2" />
+          </svg>
+        </div>
+
+        <div class="controls">
+          <div class="preset-group" role="group" aria-label="Cut presets">
+            <button type="button" class="pill on" data-preset="-0.6">J-Cut (-0.6s)</button>
+            <button type="button" class="pill" data-preset="0">Hard Cut (0.0s)</button>
+            <button type="button" class="pill" data-preset="0.6">L-Cut (+0.6s)</button>
+          </div>
+          <div class="slider-box">
+            <div class="slider-meta">
+              <span>← J-Cut</span>
+              <span>Offset: <strong id="offsetReadout">-0.6s</strong></span>
+              <span>L-Cut →</span>
+            </div>
+            <input id="offsetSlider" type="range" min="-1.2" max="1.2" step="0.1" value="-0.6" aria-label="Audio cut offset in seconds" />
+          </div>
+        </div>
+
+        <p id="simCaption" class="sim-caption">
+          Audio B enters 0.6s before Shot B appears. The viewer hears the new thought first, pulling their eyes smoothly across the cut.
+        </p>
+      </section>
+
+      <h2>2. Steering AI Past Vague Editing Advice</h2>
+      <div class="prose-block">
+        <p>
+          Asking an AI assistant to make edits "smoother" or "more cinematic" invites generic transitions like cross-dissolves.
+          Toggle the <span class="term">High-Leverage Terminology</span> levers below to see how exact track instructions replace vague adjectives.
+        </p>
+        <aside class="sidenote">
+          <strong>AI-steering check:</strong> Every precision prompt names a concrete track, an offset window in seconds, and a transition failure to avoid.
+        </aside>
+      </div>
+
+      <!-- TEMPLATE-SLOT: Inline Terminology Rewrite Box -->
+      <section class="rewrite-box" aria-label="AI Slop versus High-Leverage Terminology rewrite">
+        <div class="chip-bar" role="group" aria-label="Select precision editing lever">
+          <button type="button" class="chip on" data-case="jcut">J-Cut Pre-Lap</button>
+          <button type="button" class="chip" data-case="lcut">L-Cut Reaction Hold</button>
+          <button type="button" class="chip" data-case="breath">Breath-Tail Trim</button>
+        </div>
+
+        <div class="diff-row">
+          <div class="diff-col is-slop">
+            <h3>Vague Prompt (AI Slop)</h3>
+            <p id="slopPrompt">"Make my talking-head cuts feel smoother and more professional so viewers stop dropping off."</p>
+            <div id="avoidList" class="diff-note">Avoid: smoother, more professional</div>
+          </div>
+          <div class="diff-col is-precise">
+            <h3>Precision AI-Steering Prompt</h3>
+            <p id="precisePrompt">"Apply a 0.5s J-Cut on every topic pivot: start the incoming sentence audio 0.5s before switching to B-roll, and drop all visual cross-dissolves."</p>
+            <div id="mechanismNote" class="diff-note">Lever: Audio Pre-Lap + Zero Dissolve</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="summary-strip">
+        <strong>Core rule:</strong> Use a <span class="term">J-Cut</span> to pull attention forward into a new visual; use an
+        <span class="term term-green">L-Cut</span> to keep speaking while showing the listener's reaction or supporting evidence.
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      // 1. Non-destructive timeline simulation (targeted SVG/text updates only)
+      const slider = document.getElementById('offsetSlider');
+      const readout = document.getElementById('offsetReadout');
+      const badge = document.getElementById('stateBadge');
+      const caption = document.getElementById('simCaption');
+      const audioARect = document.getElementById('audioARect');
+      const audioALabel = document.getElementById('audioALabel');
+      const audioBRect = document.getElementById('audioBRect');
+      const audioBLabel = document.getElementById('audioBLabel');
+      const overlapZone = document.getElementById('overlapZone');
+      const overlapTag = document.getElementById('overlapTag');
+      const offsetArrow = document.getElementById('offsetArrow');
+      const presetButtons = Array.from(document.querySelectorAll('.pill[data-preset]'));
+
+      const TRACK_LEFT = 86;
+      const TRACK_RIGHT = 620;
+      const VIDEO_CUT_X = 340;
+      const PX_PER_SEC = 130;
+
+      function updateTimeline(seconds) {
+        const clamped = Math.max(-1.2, Math.min(1.2, Number(seconds)));
+        const splitX = Math.round(VIDEO_CUT_X + clamped * PX_PER_SEC);
+        const audioAWidth = Math.max(24, splitX - TRACK_LEFT - 2);
+        const audioBX = splitX + 2;
+        const audioBWidth = Math.max(24, TRACK_RIGHT - audioBX);
+
+        audioARect.setAttribute('width', String(audioAWidth));
+        audioALabel.setAttribute('x', String(Math.round(TRACK_LEFT + audioAWidth / 2)));
+
+        audioBRect.setAttribute('x', String(audioBX));
+        audioBRect.setAttribute('width', String(audioBWidth));
+        audioBLabel.setAttribute('x', String(Math.round(audioBX + audioBWidth / 2)));
+
+        const signed = (clamped > 0 ? '+' : '') + clamped.toFixed(1) + 's';
+        readout.textContent = signed;
+
+        if (clamped < -0.05) {
+          const width = VIDEO_CUT_X - splitX;
+          overlapZone.setAttribute('x', String(splitX));
+          overlapZone.setAttribute('width', String(width));
+          overlapZone.setAttribute('opacity', '1');
+          overlapTag.setAttribute('x', String(Math.round(splitX + width / 2)));
+          overlapTag.textContent = `PRE-LAP ${Math.abs(clamped).toFixed(1)}s`;
+          offsetArrow.setAttribute('x1', String(VIDEO_CUT_X));
+          offsetArrow.setAttribute('x2', String(splitX + 4));
+          offsetArrow.setAttribute('stroke', 'var(--blue)');
+          offsetArrow.setAttribute('marker-end', 'url(#arrow-blue)');
+          offsetArrow.setAttribute('opacity', '1');
+          badge.dataset.state = 'jcut';
+          badge.textContent = `J-Cut · ${signed} Audio Pre-Lap`;
+          caption.textContent = `Audio B enters ${Math.abs(clamped).toFixed(1)}s before Shot B appears. Hearing the incoming line primes the viewer so the visual cut disappears.`;
+        } else if (clamped > 0.05) {
+          const width = splitX - VIDEO_CUT_X;
+          overlapZone.setAttribute('x', String(VIDEO_CUT_X));
+          overlapZone.setAttribute('width', String(width));
+          overlapZone.setAttribute('opacity', '1');
+          overlapTag.setAttribute('x', String(Math.round(VIDEO_CUT_X + width / 2)));
+          overlapTag.textContent = `CARRYOVER ${clamped.toFixed(1)}s`;
+          offsetArrow.setAttribute('x1', String(VIDEO_CUT_X));
+          offsetArrow.setAttribute('x2', String(splitX - 4));
+          offsetArrow.setAttribute('stroke', 'var(--green)');
+          offsetArrow.setAttribute('marker-end', 'url(#arrow-green)');
+          offsetArrow.setAttribute('opacity', '1');
+          badge.dataset.state = 'lcut';
+          badge.textContent = `L-Cut · ${signed} Audio Carryover`;
+          caption.textContent = `Shot B cuts in while Audio A continues for ${clamped.toFixed(1)}s. Ideal for landing a reaction shot or showing evidence mid-sentence.`;
+        } else {
+          overlapZone.setAttribute('x', String(VIDEO_CUT_X));
+          overlapZone.setAttribute('width', '0');
+          overlapZone.setAttribute('opacity', '0');
+          overlapTag.setAttribute('x', String(VIDEO_CUT_X));
+          overlapTag.textContent = 'ZERO OVERLAP';
+          offsetArrow.setAttribute('x1', String(VIDEO_CUT_X));
+          offsetArrow.setAttribute('x2', String(VIDEO_CUT_X));
+          offsetArrow.setAttribute('stroke', 'var(--border-strong)');
+          offsetArrow.setAttribute('marker-end', 'url(#arrow-muted)');
+          offsetArrow.setAttribute('opacity', '0');
+          badge.dataset.state = 'hard';
+          badge.textContent = 'Hard Cut · 0.0s Simultaneous';
+          caption.textContent = 'Video and audio switch on the exact same frame. Keep hard cuts for intentional shock beats; avoid them on routine explanation pivots.';
+        }
+
+        presetButtons.forEach((btn) => {
+          const target = Number(btn.dataset.preset);
+          btn.classList.toggle('on', Math.abs(target - clamped) < 0.05);
+        });
+      }
+
+      slider.addEventListener('input', (event) => {
+        updateTimeline(event.target.value);
+      });
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.preset);
+          slider.value = String(val);
+          updateTimeline(val);
+        });
+      });
+
+      updateTimeline(slider.value);
+
+      // 2. Inline Terminology Rewrite Comparator
+      const REWRITE_CASES = {
+        jcut: {
+          slop: '"Make my talking-head cuts feel smoother and more professional so viewers stop dropping off."',
+          avoid: 'Avoid: smoother, more professional',
+          precise: '"Apply a 0.5s J-Cut on every topic pivot: start the incoming sentence audio 0.5s before switching to B-roll, and drop all visual cross-dissolves."',
+          note: 'Lever: Audio Pre-Lap + Zero Dissolve'
+        },
+        lcut: {
+          slop: '"Give the interview better emotional flow when cutting to the listener."',
+          avoid: 'Avoid: better emotional flow',
+          precise: '"Hold an L-Cut across the key insight: cut to the listener reaction 0.7s before the speaker finishes so the audience reads the emotional payoff mid-sentence."',
+          note: 'Lever: Audio Carryover + Reaction Timing'
+        },
+        breath: {
+          slop: '"Tighten the pacing so it feels punchy and engaging."',
+          avoid: 'Avoid: punchy, engaging',
+          precise: '"Trim dead-air gaps below 180ms at non-structural pauses, retain a 250ms breath beat before major section shifts, and bridge remaining cuts with 0.4s J-Cuts."',
+          note: 'Lever: Quantitative Silence Bounds + Pre-Lap'
+        }
+      };
+
+      const slopPrompt = document.getElementById('slopPrompt');
+      const avoidList = document.getElementById('avoidList');
+      const precisePrompt = document.getElementById('precisePrompt');
+      const mechanismNote = document.getElementById('mechanismNote');
+      const chips = Array.from(document.querySelectorAll('.chip[data-case]'));
+
+      function selectRewrite(key) {
+        const entry = REWRITE_CASES[key];
+        if (!entry) return;
+        slopPrompt.textContent = entry.slop;
+        avoidList.textContent = entry.avoid;
+        precisePrompt.textContent = entry.precise;
+        mechanismNote.textContent = entry.note;
+        chips.forEach((chip) => {
+          chip.classList.toggle('on', chip.dataset.case === key);
+        });
+      }
+
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => selectRewrite(chip.dataset.case));
+      });
+    })();
+  </script>
+</body>
+</html>
