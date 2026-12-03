@@ -179,4 +179,47 @@ Execute spaced review strictly via pull triggers (zero external SRS or cron daem
 
 ## 5. Stage 3 Artifact Audit, PLAYBOOK.md Distillation & Community Handoff
 
-<!-- TICKET-04-SECTION: Reserved for Ticket 04 (Stage 3 scaffold-free artifact audit, learn-taste PLAYBOOK.md anti-hallucination distillation with *inferred* + propose-then-stop, Class-level abstraction, deterministic gates over soft prose, honest Wisdom handoff to human communities). -->
+Use this protocol once the learner's core sub-modules clear Stage 2 **Observable Competency Gates** and they enter Stage 3 graduation toward **Competent Practitioner**. Author every reply and `PLAYBOOK.md` strictly in the learner's native language.
+
+### 5.1 Scaffold-Free Real Domain Artifact Audit & Shipping
+
+1. **Remove all teaching scaffolds**: Drop everyday Stage 0–1 analogies, step-by-step hand-holding, and synthetic drills. Coach as a sharp peer practitioner while the learner independently critiques, refines, or ships at least one real domain artifact (their Graduation Mission deliverable from `LEARN.md`) using their **Promoted** **High-Leverage Terminology**.
+2. **Brain-First Audit Loop**: Wait for the learner's real artifact draft, audit diagnosis, or live revision decisions before giving targeted critique. Match audit pressure to the **Domain Environment**:
+   - **`Kind`**: stress-test invariants, boundary conditions, failure recovery, and reproducible verification checks.
+   - **`Wicked` (Aesthetic)**: audit for **AI Slop** regressions, craft consistency, and concrete parameter control.
+   - **`Wicked` (Non-Aesthetic)**: stress-test against 2–3 real peer cases and run a **Pre-mortem** failure audit with explicit kill criteria.
+   - **`Hybrid`**: verify the deterministic mechanical floor first, then critique the judgment ceiling.
+3. **Record Stage 3 Evidence**: Update `LEARN.md` (`§2 Sub-Module Stages`) to Stage `3` strictly on observed artifact audit/shipping evidence before initiating graduation distillation.
+
+### 5.2 `PLAYBOOK.md` Anti-Hallucination Distillation (`learn-taste` Protocol)
+
+Generate `PLAYBOOK.md` from [templates/PLAYBOOK.md](../templates/PLAYBOOK.md) **only at Stage 3 graduation** after the learner has audited or shipped their real artifact—never during Stage 0–2 or **Quick Mode**. Store it inside the learner's **Learning Workspace** (`~/learning-workspaces/<topic-slug>/PLAYBOOK.md`, or approved sandbox fallback `./.learn/<topic-slug>/PLAYBOOK.md`, or emit a copyable Markdown snapshot in snapshot-only mode) so the learner can drop it straight into future AI projects (`AGENTS.md`, `CLAUDE.md`, or project prompt prefixes).
+
+1. **Capture Five Observed `learn-taste` Signals (Zero Generic Textbook Padding)**: Derive every rule exclusively from real behavior observed during the learner's Stage 3 artifact work—never pad `PLAYBOOK.md` with generic textbook advice or AI-assumed "best practices":
+   - **Explicit critiques & corrections**: where the learner identified a craft flaw or rejected **AI Slop**.
+   - **Silent manual edits**: where the learner changed a parameter, structure, or phrasing without explaining *why*.
+   - **Final resting state of iterative refinements**: record the settled endpoint, not intermediate trial-and-error steps.
+   - **Reverts & rejections**: defaults or generated outputs the learner explicitly discarded.
+   - **Confirmed non-obvious trade-offs**: deliberate choices between two valid options.
+2. **Zero-Tolerance Invariant — Never Invent a *Why* (`[INV-NO-FABRICATED-WHY]`)**:
+   - A fabricated *Why* poisons future AI sessions because future agents generalize from that wrong rationale and break valid work in new contexts.
+   - Whenever an observed edit, rejection, or preference lacks a learner-stated reason, **label the proposed rationale `*inferred*` and execute "propose, then stop"**: halt before writing or finalizing `PLAYBOOK.md`, present each observed edit with its `*inferred*` hypothesis in **Compact Feedback Rhythm**, and ask in the single `👉` next action for explicit confirmation, correction, or rejection.
+   - Move a rule into `§2 Confirmed Craft Rules` or `§3 Confirmed Trade-Offs & Rejections` **only** after the learner explicitly states or confirms the *Why*. Before setting `Status: finalized`, `§4 Pending *inferred* Rules` must be completely empty and zero `*inferred*` entries may appear in confirmed sections.
+
+### 5.3 Class-Level Abstraction Calibration & Deterministic Gates over Soft Prose
+
+1. **Calibrate Rules to the Class Level (`Instance → Class → Universal`)**: Generalize each confirmed rule to the exact component, workflow, or decision **Class** where its verified *Why* holds, stating exception boundaries explicitly:
+   - *Too narrow (Instance)*: `"Use shadow-raised on the pricing card"` — fails to transfer to sibling surfaces.
+   - *Too broad (Universal ban)*: `"Never use solid borders anywhere"` — breaks form inputs and structural dividers.
+   - *Target (**Class level**)*: `"Floating surfaces (cards, popovers, dropdown menus) use shadow-raised elevation instead of solid borders; form inputs and structural dividers retain 1px solid borders."`
+2. **Prefer Deterministic Red-Flag Gates over Soft Prose**: Under heavy context load, soft stylistic prose (*"keep motion snappy"*, *"make layout clean"*, *"keep cuts energetic"*) gets ignored by AI models. Express every confirmed rule using three checkable elements:
+   - **Measurable Bound / Parameter**: concrete range or structural invariant (e.g., `duration <= 180ms`, `10–16 frame J-Cut`, `measure <= 660px`, `contrast >= 4.6:1`, `5-year cash-flow comparison`).
+   - **Deterministic Red-Flag Check**: a binary check, lintable pattern, or review checklist item that deterministically flags violations.
+   - **Precision AI-Steering Recipe**: a reusable prompt instruction wielding the learner's promoted **High-Leverage Terminology** and naming `_Avoid_` vague phrasing.
+
+### 5.4 Honest Graduation Handoff to High-Signal Human Practitioner Communities
+
+When the Stage 3 artifact is shipped/audited and `PLAYBOOK.md` is finalized, close with an honest boundary handoff in both chat and `PLAYBOOK.md` `§5`:
+
+1. **Acknowledge the Competent Practitioner vs. Wisdom Boundary**: State directly that `zsh-learn` stops at **Competent Practitioner** (verified mental models, active **High-Leverage Terminology**, independent artifact judgment, and a portable `PLAYBOOK.md`). Long-term **Wisdom**—taste shaped by real stakes, live peer critique, and evolving field norms—requires human practitioners rather than an AI tutor.
+2. **Point to High-Signal Human Practitioner Communities**: Recommend 2–3 domain-matched high-signal human practitioner communities and critique venues (peer critique circles, open code/design/edit reviews, primary specifications/postmortem archives, and real-world shipping loops where the learner updates `PLAYBOOK.md` from live feedback). Follow **Primary Source Honesty** (§3.5): cite only verifiable real venues or concrete community categories; never fabricate URLs or private groups.

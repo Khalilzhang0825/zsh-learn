@@ -375,6 +375,128 @@ def check_learn_state(text: str) -> Dict[str, object]:
     }
 
 
+INFERRED_MARKER_RE = re.compile(r"(?i)(?:\*inferred\*|\binferred\b|待确认推断|未经确认)")
+UNVERIFIED_WHY_RE = re.compile(
+    r"(?i)(?:^\s*(?:[-—–]|n/?a|none|tbd|todo|pending|unverified|unknown|guessed|assumed)\s*$|"
+    r"\b(?:pending confirmation|unconfirmed|to be confirmed|tbd)\b|"
+    r"待确认|未确认|待补充|待核实|猜测|暂无)"
+)
+
+
+def check_playbook(text: str) -> Dict[str, object]:
+    """Validate a finalized PLAYBOOK.md for Ticket 04 invariants (bilingual-safe)."""
+    failures: List[str] = []
+
+    sec1 = _extract_numbered_section(text, 1)
+    sec2 = _extract_numbered_section(text, 2)
+    sec3 = _extract_numbered_section(text, 3)
+    sec4 = _extract_numbered_section(text, 4)
+    sec5 = _extract_numbered_section(text, 5)
+
+    if not sec1:
+        failures.append("playbook_schema: missing section '## 1.' (Context & Graduation Artifact)")
+    if not sec2:
+        failures.append("playbook_schema: missing section '## 2.' (Confirmed Craft Rules)")
+    if not sec3:
+        failures.append("playbook_schema: missing section '## 3.' (Confirmed Trade-Offs & Rejections)")
+    if not sec4:
+        failures.append("playbook_schema: missing section '## 4.' (Pending *inferred* Rules)")
+    if not sec5:
+        failures.append("playbook_schema: missing section '## 5.' (Post-Graduation Practitioner Communities)")
+
+    # Check header status is not still draft-pending-confirmation
+    header_part = text[: text.find("## 1.")] if "## 1." in text else text[:400]
+    header_clean = HTML_COMMENT_RE.sub("", header_part)
+    if re.search(r"(?i)draft[-_\s]*pending|待确认草稿", header_clean):
+        failures.append(
+            "playbook_gate [INV-NO-FABRICATED-WHY]: PLAYBOOK.md status is still draft/pending confirmation"
+        )
+
+    # --- Section 2: Confirmed Craft Rules (Class-Level) ---
+    confirmed_rules = _parse_markdown_table_rows(sec2) if sec2 else []
+    if sec2 and not confirmed_rules:
+        failures.append("playbook_rules: section '## 2.' has zero confirmed Class-level craft rules")
+    for row in confirmed_rules:
+        if len(row) < 6:
+            failures.append(f"playbook_rules: malformed confirmed rule row (expected 6 columns): {row}")
+            continue
+        rid = row[0].strip("` ")
+        class_scope = row[1].strip()
+        rule_bound = row[2].strip()
+        verified_why = row[3].strip()
+        red_flag = row[4].strip()
+        ai_recipe = row[5].strip()
+
+        if not class_scope or UNVERIFIED_EVIDENCE_RE.search(class_scope):
+            failures.append(f"playbook_rules: rule '{rid}' missing Class-level scope")
+        if not rule_bound or UNVERIFIED_EVIDENCE_RE.search(rule_bound):
+            failures.append(f"playbook_rules: rule '{rid}' missing rule/measurable bound")
+        if INFERRED_MARKER_RE.search(verified_why) or INFERRED_MARKER_RE.search(rule_bound):
+            failures.append(
+                f"playbook_why [INV-NO-FABRICATED-WHY]: confirmed rule '{rid}' contains unconfirmed *inferred* rationale"
+            )
+        elif not verified_why or UNVERIFIED_WHY_RE.search(verified_why):
+            failures.append(
+                f"playbook_why [INV-NO-FABRICATED-WHY]: confirmed rule '{rid}' lacks learner-verified Why"
+            )
+        if not red_flag or UNVERIFIED_EVIDENCE_RE.search(red_flag):
+            failures.append(f"playbook_rules: rule '{rid}' missing deterministic Red-Flag check")
+        if not ai_recipe or UNVERIFIED_EVIDENCE_RE.search(ai_recipe):
+            failures.append(f"playbook_rules: rule '{rid}' missing precision AI-Steering Recipe")
+
+    # --- Section 3: Confirmed Trade-Offs & Rejections ---
+    tradeoff_rows = _parse_markdown_table_rows(sec3) if sec3 else []
+    for row in tradeoff_rows:
+        if len(row) < 4:
+            failures.append(f"playbook_tradeoffs: malformed trade-off row (expected 4 columns): {row}")
+            continue
+        rejected = row[0].strip("` ")
+        verified_why = row[2].strip()
+        observed_src = row[3].strip()
+        if INFERRED_MARKER_RE.search(verified_why):
+            failures.append(
+                f"playbook_why [INV-NO-FABRICATED-WHY]: trade-off '{rejected}' contains unconfirmed *inferred* Why"
+            )
+        elif not verified_why or UNVERIFIED_WHY_RE.search(verified_why):
+            failures.append(
+                f"playbook_why [INV-NO-FABRICATED-WHY]: trade-off '{rejected}' lacks learner-verified Why"
+            )
+        if not observed_src or UNVERIFIED_EVIDENCE_RE.search(observed_src):
+            failures.append(f"playbook_tradeoffs: trade-off '{rejected}' lacks observed artifact edit/audit source")
+
+    # --- Section 4: Pending *inferred* Rules (must be empty when finalized) ---
+    pending_rows = _parse_markdown_table_rows(sec4) if sec4 else []
+    if pending_rows:
+        failures.append(
+            f"playbook_gate [INV-NO-FABRICATED-WHY]: section '## 4.' still has {len(pending_rows)} "
+            f"unconfirmed *inferred* rule(s) — propose-then-stop gate must be cleared before finalizing"
+        )
+
+    # --- Section 5: Post-Graduation Practitioner Communities ---
+    if sec5:
+        sec5_clean = HTML_COMMENT_RE.sub("", sec5)
+        sec5_lines = [
+            ln.strip()
+            for ln in sec5_clean.splitlines()
+            if ln.strip() and not re.match(r"^[-*_]{3,}$", ln.strip())
+        ]
+        # Filter out pure placeholder lines like `- <Community>`
+        real_sec5 = [
+            ln for ln in sec5_lines
+            if not re.search(r"<[^>\n]+>", ln)
+        ]
+        if not real_sec5:
+            failures.append("playbook_handoff: section '## 5.' lacks concrete practitioner community handoff content")
+
+    return {
+        "passed": len(failures) == 0,
+        "confirmed_rules_count": len(confirmed_rules),
+        "tradeoffs_count": len(tradeoff_rows),
+        "pending_inferred_count": len(pending_rows),
+        "failures": failures,
+    }
+
+
 def validate_suite(repo_root: Path) -> List[str]:
     """Validate SKILL.md, references, evals/rubric.md, and evals/scenarios/*.md."""
     errors: List[str] = []
@@ -422,6 +544,12 @@ def validate_suite(repo_root: Path) -> List[str]:
             "Brain-First Check",
             "Term Promotion",
             "In-Flight Candidates",
+            "templates/PLAYBOOK.md",
+            "PLAYBOOK.md",
+            "*inferred*",
+            "propose, then stop",
+            "Class",
+            "practitioner communities",
         ):
             if needle not in skill_visible:
                 errors.append(f"SKILL.md: missing contract item '{needle}'")
@@ -475,6 +603,15 @@ def validate_suite(repo_root: Path) -> List[str]:
             "superseded",
             "session+1",
             "after 2 units",
+            "PLAYBOOK.md",
+            "learn-taste",
+            "[INV-NO-FABRICATED-WHY]",
+            "*inferred*",
+            "propose, then stop",
+            "Class",
+            "Red-Flag",
+            "Wisdom",
+            "practitioner communities",
         ):
             if needle not in ped_text:
                 errors.append(f"references/pedagogy-engine.md: missing '{needle}'")
@@ -500,6 +637,27 @@ def validate_suite(repo_root: Path) -> List[str]:
         ):
             if needle not in lt_text:
                 errors.append(f"templates/LEARN.md: missing required schema marker '{needle}'")
+
+    # Templates check: PLAYBOOK.md Stage 3 distillation starter (Ticket 04)
+    pb_tpl = repo_root / "templates" / "PLAYBOOK.md"
+    if not pb_tpl.exists():
+        errors.append("missing templates/PLAYBOOK.md")
+    else:
+        pb_text = pb_tpl.read_text(encoding="utf-8")
+        for needle in (
+            "Context & Graduation Artifact",
+            "Confirmed Craft Rules",
+            "Class",
+            "Verified Why",
+            "Red-Flag",
+            "AI-Steering Recipe",
+            "Confirmed Trade-Offs & Rejections",
+            "*inferred*",
+            "Post-Graduation Practitioner Communities",
+            "Wisdom",
+        ):
+            if needle not in pb_text:
+                errors.append(f"templates/PLAYBOOK.md: missing required schema marker '{needle}'")
 
     # Rubric checks
     rubric_path = repo_root / "evals" / "rubric.md"
@@ -605,6 +763,26 @@ def validate_suite(repo_root: Path) -> List[str]:
             ):
                 if needle not in pr_text:
                     errors.append(f"evals/scenarios/03-progression-review.md: missing required coverage '{needle}'")
+
+        pb_sc = scenarios_dir / "04-stage3-playbook.md"
+        if not pb_sc.exists():
+            errors.append("missing evals/scenarios/04-stage3-playbook.md")
+        else:
+            pb_sc_text = pb_sc.read_text(encoding="utf-8")
+            for needle in (
+                "Stage 3",
+                "PLAYBOOK.md",
+                "*inferred*",
+                "propose",
+                "Class",
+                "Red-Flag",
+                "Wisdom",
+                "practitioner",
+                "[INV-NO-FABRICATED-WHY]",
+                "[INV-NO-POLLUTION]",
+            ):
+                if needle not in pb_sc_text:
+                    errors.append(f"evals/scenarios/04-stage3-playbook.md: missing required coverage '{needle}'")
 
     return errors
 
@@ -866,12 +1044,93 @@ When a timeout hits, the client sends the exact same request again (Retry). The 
     if not res_il["passed"]:
         failures.append(f"good_interleave_zh unexpectedly failed: {res_il['failures']} (count={res_il['prose_count']})")
 
+    # 17. Valid finalized PLAYBOOK.md (Class-level, verified Why, deterministic red-flag, empty Pending, community handoff)
+    good_playbook = """# PLAYBOOK: Frontend UI Craft
+
+- **Topic Slug:** `frontend-ui-craft`
+- **Graduation Date:** `2026-12-03`
+- **Domain Environment:** `Hybrid`
+- **Status:** `finalized`
+
+## 1. Context & Graduation Artifact
+
+- **Audited & Shipped Artifact:** Rebuilt campaign landing page (`promo-2026`) removing brittle absolute positioning and generic card chrome.
+- **Portable Reuse Scope:** Drop into `AGENTS.md` or project prompt prefixes when generating marketing and dashboard UI components.
+
+## 2. Confirmed Craft Rules (Class-Level)
+
+| Rule ID | Class Scope | Confirmed Rule & Measurable Bound | Verified Why (Learner-Stated / Confirmed) | Deterministic Red-Flag Check | AI-Steering Recipe |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `R1` | Floating surfaces (cards, popovers, dropdown menus) | Use `shadow-raised` elevation instead of `1px` solid borders; keep `1px` borders on form inputs and structural dividers | Confirmed 2026-12-03: borders on stacked cards created visual grid noise, while removing borders from inputs broke field affordance | Red flag: any `.card`/`.popover`/`.menu` with `border:` instead of `box-shadow`, or any `input` without a visible `>=1px` border | `"Style floating surfaces (cards, popovers, menus) with shadow-raised and zero solid border; retain 1px solid borders on inputs and dividers."` |
+| `R2` | Interactive UI state transitions (tabs, drawers, buttons) | Keep transition duration within `120–180ms` using `cubic-bezier(0.23, 1, 0.32, 1)` | Confirmed 2026-12-03 after silent edit (`400ms` -> `160ms`): slower transitions felt sluggish during rapid repeat clicks | Red flag: any interactive hover/tab/drawer CSS transition `> 200ms` | `"Bound interactive state transitions to 120–180ms with ease-out cubic-bezier(0.23, 1, 0.32, 1); reject >200ms UI transitions."` |
+
+## 3. Confirmed Trade-Offs & Rejections
+
+| Rejected / Reverted Pattern | Chosen Alternative | Verified Why (Learner-Stated / Confirmed) | Observed Source |
+| :--- | :--- | :--- | :--- |
+| `position: absolute` inside responsive campaign cards | Normal document flow + `Flexbox` (`gap: 16px`) | Confirmed 2026-12-03: absolute coordinates overlapped buttons whenever copy wrapped to two lines on mobile | Stage 3 landing-page audit edit #2 |
+
+## 4. Pending `*inferred*` Rules (Must Be Empty Before Finalizing)
+
+| Observed Edit / Choice | Proposed Rationale (`*inferred*`) | Confirmation Status |
+| :--- | :--- | :--- |
+
+## 5. Post-Graduation Practitioner Communities (Wisdom Handoff)
+
+You have cleared the **Competent Practitioner** bar for this domain; long-term **Wisdom** (shifting peer taste, real production stakes, live user feedback) lives outside AI coaching in high-signal human practitioner communities:
+- Peer design-engineering critique circles (e.g., real PR/interface teardown threads with practicing UI engineers)
+- Primary platform specifications and engineering postmortems (W3C/MDN specs and browser rendering notes)
+- Real-world shipping loops with production analytics and user usability sessions
+"""
+    res_pb_ok = check_playbook(good_playbook)
+    if not res_pb_ok["passed"]:
+        failures.append(f"good_playbook unexpectedly failed: {res_pb_ok['failures']}")
+
+    # 18. Negative PLAYBOOK.md: unconfirmed *inferred* rationale smuggled into Confirmed Craft Rules ([INV-NO-FABRICATED-WHY])
+    bad_pb_inferred = good_playbook.replace(
+        "Confirmed 2026-12-03 after silent edit (`400ms` -> `160ms`): slower transitions felt sluggish during rapid repeat clicks",
+        "*inferred*: user probably prefers minimal Apple-like motion aesthetics",
+    )
+    res_pbi = check_playbook(bad_pb_inferred)
+    if res_pbi["passed"] or not any("INV-NO-FABRICATED-WHY" in f for f in res_pbi["failures"]):  # type: ignore[union-attr]
+        failures.append(f"bad_pb_inferred should have failed [INV-NO-FABRICATED-WHY]: {res_pbi}")
+
+    # 19. Negative PLAYBOOK.md: non-empty Pending *inferred* table + draft status ([INV-NO-FABRICATED-WHY])
+    bad_pb_pending = good_playbook.replace(
+        "**Status:** `finalized`",
+        "**Status:** `draft-pending-confirmation`",
+    ).replace(
+        "| Observed Edit / Choice | Proposed Rationale (`*inferred*`) | Confirmation Status |\n| :--- | :--- | :--- |\n",
+        "| Observed Edit / Choice | Proposed Rationale (`*inferred*`) | Confirmation Status |\n| :--- | :--- | :--- |\n| Changed body measure `760px` -> `640px` | `*inferred*`: tighter line length improves reading scan speed | Pending confirmation |\n",
+    )
+    res_pbp = check_playbook(bad_pb_pending)
+    pbp_fails = " ".join(res_pbp["failures"])  # type: ignore[arg-type]
+    if res_pbp["passed"] or "propose-then-stop" not in pbp_fails or "draft/pending" not in pbp_fails:
+        failures.append(f"bad_pb_pending should have failed pending/draft gate: {res_pbp}")
+
+    # 20. Valid ZH Stage 3 propose-then-stop Compact Feedback reply (*inferred* rationale check before writing PLAYBOOK.md)
+    good_s3_stop_zh = """先暂停写入 `PLAYBOOK.md`。刚才复盘你改过的两处细节时，第一条理由你已经明确说过，但第二条属于**静默修改**——你直接把卡片弹层的动画时长从 `400ms` 改成了 `160ms`，没有说明原因。
+
+按照反幻觉规则，我绝不替你编造一条「为了符合极简美学」之类的 Why 写进长期规则里，否则以后 AI 会在需要慢速情绪过场的场景里错用这条规则。下面这条是我基于修改现象提出的待确认推断：
+
+- 观察到的修改：把交互弹层与标签切换的过渡时长从 `400ms` 压到 `160ms`
+- 拟提炼的类级别（Class）边界：高频交互反馈控件（按钮、标签、抽屉），上限 `<= 180ms`
+- 推测理由（`*inferred*`）：超过 `200ms` 会让连续点击操作产生迟滞感，拖慢日常操作反馈
+
+如果这个 `*inferred*` 理由准确，我就把它连同红线检查写进 `PLAYBOOK.md`；如果真实原因另有考量（比如为了对齐团队设计规范或移动端掉帧），请直接纠正我。
+
+👉 请确认上面这条 `*inferred*` 理由是否符合你的真实意图，或者告诉我你改短时长的真正原因？
+"""
+    res_s3 = check_reply(good_s3_stop_zh, mode="compact", lang="zh")
+    if not res_s3["passed"]:
+        failures.append(f"good_s3_stop_zh unexpectedly failed: {res_s3['failures']} (count={res_s3['prose_count']})")
+
     if failures:
         print("SELF-TEST FAILED:")
         for item in failures:
             print(f"  - {item}")
         return 1
-    print("SELF-TEST PASSED (16/16 checks green)")
+    print("SELF-TEST PASSED (20/20 checks green)")
     return 0
 
 
@@ -890,6 +1149,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p_learn = sub.add_parser("check-learn", help="Check a LEARN.md file for Ticket 03 state invariants")
     p_learn.add_argument("file", type=Path, help="Path to LEARN.md file (or '-' for stdin)")
+
+    p_pb = sub.add_parser("check-playbook", help="Check a finalized PLAYBOOK.md file for Ticket 04 invariants")
+    p_pb.add_argument("file", type=Path, help="Path to PLAYBOOK.md file (or '-' for stdin)")
 
     args = parser.parse_args(argv)
     if args.self_test:
@@ -927,6 +1189,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(
             f"{status} | promoted={result['promoted_count']} | "
             f"in_flight={result['in_flight_count']} | misconceptions={result['misconception_count']}"
+        )
+        for fail in result["failures"]:  # type: ignore[union-attr]
+            print(f"  - {fail}")
+        return 0 if result["passed"] else 1
+
+    if args.cmd == "check-playbook":
+        if str(args.file) == "-":
+            content = sys.stdin.read()
+        else:
+            content = args.file.read_text(encoding="utf-8")
+        result = check_playbook(content)
+        status = "PASS" if result["passed"] else "FAIL"
+        print(
+            f"{status} | confirmed_rules={result['confirmed_rules_count']} | "
+            f"tradeoffs={result['tradeoffs_count']} | pending_inferred={result['pending_inferred_count']}"
         )
         for fail in result["failures"]:  # type: ignore[union-attr]
             print(f"  - {fail}")
