@@ -7,7 +7,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 
 # --- Prose-only length budgets (spec.md §4) ---
@@ -197,6 +197,184 @@ def check_reply(text: str, mode: str, lang: str) -> Dict[str, object]:
     }
 
 
+UNVERIFIED_EVIDENCE_RE = re.compile(
+    r"(?i)^(?:\s*[-—–]\s*|n/?a|none|tbd|todo|pending\b|unverified\b|not yet\b|introduced only\b|"
+    r"待验证|待复测|未验证|仅介绍|暂无|无)$"
+)
+VALID_STAGES = {"0", "1", "2", "3"}
+VALID_MISCONCEPTION_STATUSES = {"active", "resolved", "superseded"}
+VALID_NEXT_CHECKS = {"session+1", "after 2 units"}
+
+
+def _parse_markdown_table_rows(section_text: str) -> List[List[str]]:
+    """Extract non-header, non-separator, non-placeholder Markdown table data rows."""
+    cleaned = HTML_COMMENT_RE.sub("", section_text)
+    raw_rows: List[List[str]] = []
+    for line in cleaned.splitlines():
+        s = line.strip()
+        if not (s.startswith("|") and s.endswith("|")):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        raw_rows.append(cells)
+
+    data_rows: List[List[str]] = []
+    seen_sep = False
+    for cells in raw_rows:
+        if all(re.match(r"^:?-{2,}:?$", c.replace(" ", "")) for c in cells if c):
+            seen_sep = True
+            continue
+        if not seen_sep:
+            continue
+        # Ignore starter template placeholder rows like `<Promoted Term>`
+        first_clean = cells[0].strip("` ").strip() if cells else ""
+        if first_clean.startswith("<") and first_clean.endswith(">"):
+            continue
+        data_rows.append(cells)
+    return data_rows
+
+
+def _extract_numbered_section(text: str, section_num: int) -> str:
+    """Return text under `## <section_num>. ...` up to the next `## ` heading."""
+    pattern = re.compile(
+        rf"^##\s+{section_num}\.\s+.*$", re.MULTILINE
+    )
+    m = pattern.search(text)
+    if not m:
+        return ""
+    rest = text[m.end():]
+    next_h2 = re.search(r"^##\s+", rest, re.MULTILINE)
+    return rest[: next_h2.start()] if next_h2 else rest
+
+
+def _clean_token(cell: str) -> str:
+    return cell.strip().strip("`").strip().lower()
+
+
+def check_learn_state(text: str) -> Dict[str, object]:
+    """Validate LEARN.md workspace state for Ticket 03 invariants (bilingual-safe)."""
+    failures: List[str] = []
+
+    sec2 = _extract_numbered_section(text, 2)
+    sec3 = _extract_numbered_section(text, 3)
+    sec4 = _extract_numbered_section(text, 4)
+
+    if not sec2:
+        failures.append("learn_schema: missing section '## 2.' (Sub-Module Stages)")
+    if not sec3:
+        failures.append("learn_schema: missing section '## 3.' (High-Leverage Terminology)")
+    if not sec4:
+        failures.append("learn_schema: missing section '## 4.' (Misconceptions & Spaced Review Queue)")
+
+    # --- Section 2: Sub-Module Observable Competency Gate ---
+    stage_rows = _parse_markdown_table_rows(sec2) if sec2 else []
+    for row in stage_rows:
+        if len(row) < 4:
+            failures.append(f"stage_gate: malformed row {row}")
+            continue
+        sub_mod = row[0].strip("` ")
+        stage_val = _clean_token(row[2])
+        evidence = row[3].strip()
+        if stage_val not in VALID_STAGES:
+            failures.append(f"stage_gate: sub-module '{sub_mod}' has invalid stage '{row[2]}' (expected 0-3)")
+        elif stage_val != "0" and (not evidence or UNVERIFIED_EVIDENCE_RE.search(evidence)):
+            failures.append(f"stage_gate: sub-module '{sub_mod}' at Stage {stage_val} lacks observable competency evidence")
+
+    # --- Section 3: Earned-only Term Promotion vs. In-Flight Candidates ---
+    promoted_terms: Set[str] = set()
+    in_flight_terms: Set[str] = set()
+    if sec3:
+        h3_matches = list(re.finditer(r"^###\s+(.+)$", sec3, re.MULTILINE))
+        if len(h3_matches) < 2:
+            failures.append("term_promotion: section '## 3.' must separate 'Promoted' and 'In-Flight Candidates' subsections")
+        else:
+            sub_blocks: List[Tuple[str, str]] = []
+            for idx, hm in enumerate(h3_matches):
+                title = hm.group(1).strip()
+                start = hm.end()
+                end = h3_matches[idx + 1].start() if idx + 1 < len(h3_matches) else len(sec3)
+                sub_blocks.append((title, sec3[start:end]))
+
+            promoted_block = sub_blocks[0][1]
+            in_flight_block = sub_blocks[1][1]
+
+            promoted_rows = _parse_markdown_table_rows(promoted_block)
+            for row in promoted_rows:
+                if len(row) < 5:
+                    failures.append(f"term_promotion: Promoted row missing required 5 columns: {row}")
+                    continue
+                term_raw = row[0].strip("` ")
+                term_key = term_raw.lower()
+                avoid_col = row[2].strip()
+                steer_col = row[3].strip()
+                evidence_col = row[4].strip()
+                promoted_terms.add(term_key)
+
+                if not avoid_col or UNVERIFIED_EVIDENCE_RE.search(avoid_col):
+                    failures.append(f"term_promotion: Promoted term '{term_raw}' missing _Avoid_ phrasing")
+                if not steer_col or UNVERIFIED_EVIDENCE_RE.search(steer_col):
+                    failures.append(f"term_promotion: Promoted term '{term_raw}' missing AI-Steering Phrase")
+                if (
+                    not evidence_col
+                    or UNVERIFIED_EVIDENCE_RE.search(evidence_col)
+                    or re.search(r"(?i)\b(?:pending|unverified|not yet|tbd)\b|待验证|未验证", evidence_col)
+                ):
+                    failures.append(
+                        f"term_promotion [INV-EARNED-PROMOTION]: Promoted term '{term_raw}' lacks earned demonstration evidence"
+                    )
+
+            in_flight_rows = _parse_markdown_table_rows(in_flight_block)
+            if len(in_flight_rows) > 5:
+                failures.append(
+                    f"term_promotion: In-Flight Candidates has {len(in_flight_rows)} items (exceeds cap of 5)"
+                )
+            for row in in_flight_rows:
+                if not row:
+                    continue
+                term_raw = row[0].strip("` ")
+                term_key = term_raw.lower()
+                in_flight_terms.add(term_key)
+                if term_key in promoted_terms:
+                    failures.append(
+                        f"term_promotion: term '{term_raw}' appears in both Promoted and In-Flight Candidates"
+                    )
+
+    # --- Section 4: Pull-Based Misconception Spaced Review Queue ---
+    misc_rows = _parse_markdown_table_rows(sec4) if sec4 else []
+    for row in misc_rows:
+        if len(row) < 6:
+            failures.append(f"spaced_review: malformed misconception row {row}")
+            continue
+        mid = row[0].strip("` ")
+        status = _clean_token(row[3])
+        next_check = _clean_token(row[4])
+        res_evidence = row[5].strip()
+        if status not in VALID_MISCONCEPTION_STATUSES:
+            failures.append(f"spaced_review: misconception '{mid}' has invalid Status '{row[3]}'")
+            continue
+        if status == "active":
+            if next_check not in VALID_NEXT_CHECKS:
+                failures.append(
+                    f"spaced_review: active misconception '{mid}' has invalid Next Check '{row[4]}' (expected 'session+1' or 'after 2 units')"
+                )
+        elif status == "resolved":
+            if (
+                not res_evidence
+                or UNVERIFIED_EVIDENCE_RE.search(res_evidence)
+                or re.search(r"(?i)\b(?:pending|tbd|unverified)\b|待验证|待复测|未验证", res_evidence)
+            ):
+                failures.append(
+                    f"spaced_review: resolved misconception '{mid}' lacks fresh closed-book resolution evidence"
+                )
+
+    return {
+        "passed": len(failures) == 0,
+        "promoted_count": len(promoted_terms),
+        "in_flight_count": len(in_flight_terms),
+        "misconception_count": len(misc_rows),
+        "failures": failures,
+    }
+
+
 def validate_suite(repo_root: Path) -> List[str]:
     """Validate SKILL.md, references, evals/rubric.md, and evals/scenarios/*.md."""
     errors: List[str] = []
@@ -240,9 +418,13 @@ def validate_suite(repo_root: Path) -> List[str]:
             "~/learning-workspaces/",
             ".learn/",
             "Primary Source Honesty",
+            "Observable Competency Gate",
+            "Brain-First Check",
+            "Term Promotion",
+            "In-Flight Candidates",
         ):
             if needle not in skill_visible:
-                errors.append(f"SKILL.md: missing Ticket 02 contract item '{needle}'")
+                errors.append(f"SKILL.md: missing contract item '{needle}'")
 
     # References checks
     output_style = repo_root / "references" / "output-and-style.md"
@@ -279,6 +461,20 @@ def validate_suite(repo_root: Path) -> List[str]:
             ".learn/",
             ".gitignore",
             "Primary Source Honesty",
+            "Observable Competency Gate",
+            "Expertise Reversal",
+            "Brain-First Check",
+            "Term Promotion",
+            "In-Flight Candidates",
+            "J-Cut",
+            "L-Cut",
+            "Idempotency",
+            "Retry",
+            "active",
+            "resolved",
+            "superseded",
+            "session+1",
+            "after 2 units",
         ):
             if needle not in ped_text:
                 errors.append(f"references/pedagogy-engine.md: missing '{needle}'")
@@ -384,6 +580,31 @@ def validate_suite(repo_root: Path) -> List[str]:
             ):
                 if needle not in ob_text:
                     errors.append(f"evals/scenarios/02-onboarding-workspace.md: missing required coverage '{needle}'")
+
+        pr_file = scenarios_dir / "03-progression-review.md"
+        if not pr_file.exists():
+            errors.append("missing evals/scenarios/03-progression-review.md")
+        else:
+            pr_text = pr_file.read_text(encoding="utf-8")
+            for needle in (
+                "Observable Competency Gate",
+                "Expertise Reversal",
+                "Brain-First Check",
+                "Term Promotion",
+                "In-Flight Candidates",
+                "J-Cut",
+                "L-Cut",
+                "Idempotency",
+                "Retry",
+                "session+1",
+                "after 2 units",
+                "[INV-EARNED-PROMOTION]",
+                "[INV-NO-POLLUTION]",
+                "Chinese",
+                "English",
+            ):
+                if needle not in pr_text:
+                    errors.append(f"evals/scenarios/03-progression-review.md: missing required coverage '{needle}'")
 
     return errors
 
@@ -532,12 +753,125 @@ Here is your immediate Turn 1 anchor concept: **Base Rate vs. Inside View**. Whe
     if not res_t1_en["passed"]:
         failures.append(f"good_turn1_en unexpectedly failed: {res_t1_en['failures']} (count={res_t1_en['prose_count']})")
 
+    # 11. Valid EN LEARN.md state (earned-only Term Promotion, cap <=5, valid spaced review triggers)
+    good_learn_en = """# LEARN: Backend Reliability
+
+## 2. Sub-Module Stages
+
+| Sub-Module | Domain Env | Stage (`0–3`) | Observable Competency Gate Evidence | Next Unlock |
+| :--- | :--- | :---: | :--- | :--- |
+| API State Safety | Kind | `2` | Diagnosed retry double-charge without hints and wrote header-key spec | Handle concurrent in-flight lock race |
+| Auth & Sessions | Kind | `0` | Not started | Complete Stage 1 worked example |
+
+## 3. High-Leverage Terminology
+
+### Promoted
+
+| Term | Core Mechanism (1 line) | `_Avoid_` (Vague Phrasing Replaced) | AI-Steering Phrase | Earned Evidence |
+| :--- | :--- | :--- | :--- | :--- |
+| `Idempotency` | Deduplicate repeated mutating requests via unique key + cached snapshot | `_Avoid_: "make payments safe"` | `"Enforce Idempotency-Key deduplication with atomic key persistence and cached response replay"` | 2026-12-03 closed-book explanation + prompt rewrite |
+
+### In-Flight Candidates
+
+| Term | Introduced In | Verification Target |
+| :--- | :--- | :--- |
+| `Exponential Backoff` | Unit 2 / 2026-12-03 | Closed-book distinction vs. Idempotency |
+| `Dead-Letter Queue` | Unit 2 / 2026-12-03 | AI Slop critique |
+
+## 4. Misconceptions & Spaced Review Queue
+
+| ID | Sub-Module | Misconception -> Corrected Model | Status (`active | resolved | superseded`) | Next Check (`session+1 | after 2 units`) | Resolution Evidence |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `M1` | API State Safety | Retries prevent duplicate charges -> Retries only resend transport requests; Idempotency deduplicates server state | `active` | `session+1` | Pending fresh closed-book pass |
+| `M2` | API State Safety | Disabling the submit button guarantees idempotency -> Client UI guards cannot stop network timeouts or proxy retries | `resolved` | `—` | 2026-12-03 passed closed-book check on session resume |
+"""
+    res_l_ok = check_learn_state(good_learn_en)
+    if not res_l_ok["passed"]:
+        failures.append(f"good_learn_en unexpectedly failed: {res_l_ok['failures']}")
+
+    # 12. Negative LEARN.md: unverified term smuggled into Promoted ([INV-EARNED-PROMOTION])
+    bad_learn_unverified = good_learn_en.replace(
+        "2026-12-03 closed-book explanation + prompt rewrite",
+        "Pending verification",
+    )
+    res_lu = check_learn_state(bad_learn_unverified)
+    if res_lu["passed"] or not any("INV-EARNED-PROMOTION" in f for f in res_lu["failures"]):  # type: ignore[union-attr]
+        failures.append(f"bad_learn_unverified should have failed [INV-EARNED-PROMOTION]: {res_lu}")
+
+    # 13. Negative LEARN.md: In-Flight Candidates exceeds cap of 5
+    bad_learn_cap = good_learn_en.replace(
+        "| `Dead-Letter Queue` | Unit 2 / 2026-12-03 | AI Slop critique |",
+        "| `Dead-Letter Queue` | Unit 2 | Critique |\n"
+        "| `Jitter` | Unit 2 | Rewrite |\n"
+        "| `Circuit Breaker` | Unit 2 | Closed-book |\n"
+        "| `Rate Limiter` | Unit 2 | Rewrite |\n"
+        "| `Bulkhead` | Unit 2 | Closed-book |",
+    )
+    res_lc = check_learn_state(bad_learn_cap)
+    if res_lc["passed"] or not any("exceeds cap of 5" in f for f in res_lc["failures"]):  # type: ignore[union-attr]
+        failures.append(f"bad_learn_cap should have failed cap check: {res_lc}")
+
+    # 14. Negative LEARN.md: duplicate term in both Promoted and In-Flight + invalid active Next Check + fake resolved
+    bad_learn_misc = (
+        good_learn_en.replace(
+            "| `Dead-Letter Queue` | Unit 2 / 2026-12-03 | AI Slop critique |",
+            "| `Idempotency` | Unit 2 / 2026-12-03 | Duplicate leak |",
+        )
+        .replace("| `active` | `session+1` |", "| `active` | `next month` |")
+        .replace("2026-12-03 passed closed-book check on session resume", "Pending")
+    )
+    res_lm = check_learn_state(bad_learn_misc)
+    lm_fails = " ".join(res_lm["failures"])  # type: ignore[arg-type]
+    if res_lm["passed"] or "both Promoted and In-Flight" not in lm_fails or "invalid Next Check" not in lm_fails or "resolved misconception" not in lm_fails:
+        failures.append(f"bad_learn_misc should have failed duplicate/Next Check/resolved checks: {res_lm}")
+
+    # 15. Valid EN Compact Feedback: 2-stall protective fallback (Stage 1 worked example + fresh analogy)
+    good_fallback_en = """Let's pause the questions here — two stalls on the same boundary mean the mental model needs a cleaner worked example before another check.
+
+Think of a restaurant kitchen ticket rail. A waiter shouting an order twice because the dining room is loud is a **Retry** (a transport repeat). The kitchen pinning one unique table-order number on the rail so the chef never cooks two steaks for the same ticket is **Idempotency** (a state deduplication invariant).
+
+```http
+POST /v1/charges
+Idempotency-Key: inv_4029_attempt
+{"invoice_id": "4029", "amount": 5000}
+```
+
+When a timeout hits, the client sends the exact same request again (Retry). The server checks `inv_4029_attempt` in its store: already settled, so it replays the original receipt without charging twice (Idempotency). Without the key, retrying makes duplicate charges worse instead of safer.
+
+👉 In one plain sentence of your own, which side owns `Retry` and which side owns `Idempotency` when a mobile checkout times out?
+"""
+    res_fb = check_reply(good_fallback_en, mode="compact", lang="en")
+    if not res_fb["passed"]:
+        failures.append(f"good_fallback_en unexpectedly failed: {res_fb['failures']} (count={res_fb['prose_count']})")
+
+    # 16. Valid ZH Stage 2 Confusable-Pair Interleaving micro-unit (J-Cut vs. L-Cut, scaffold faded)
+    good_interleave_zh = """[口播剪辑 · 剪辑节奏 · Stage 2 辨析]
+
+> `J-Cut` 和 `L-Cut` 的分界不在画面切得快不快，而在切点两侧到底是谁先跨界：声音先入画面是 `J-Cut`，声音留尾压到下个画面是 `L-Cut`。
+
+你已经能用音画错位消掉生硬跳切，所以直接去掉基础比喻，把最容易混用的两个工具放在同一段剪辑里做**成对交替辨析（Confusable-Pair Interleaving）**。先不把调色和布光词掺进来，专盯声音与画面的先后边界。
+
+遇到下面两个真实剪辑瞬间，它们的方向正好相反：
+- 镜头一到镜头二转场时，你想在画面还没切走前，先让下一句核心观点提前半秒响起，把观众注意力往前拉，这是**声先画后（`J-Cut`）**。
+- 讲完观点要切 B-roll 展示操作界面时，画面已经切进屏幕录像，但你的收尾人声还顺着多铺一秒，不让情绪突然断掉，这是**画先声后（`L-Cut`）**。
+
+❌ 模糊指令：「把这两段口播和 B-roll 的转场剪得丝滑一点，别显得生硬。」（避开模糊词：丝滑一点、别生硬）
+✅ 精确指令：「A 镜切 B 镜引入新观点时，用 12 帧 `J-Cut` 让下句人声先行；B 镜切入操作演示 B-roll 时，用 18 帧 `L-Cut` 保留收尾人声压底。」
+
+🔑 拉新话题进场用 `J-Cut` 抢听觉先机，切演示素材承接用 `L-Cut` 稳住语流；混用方向会让节奏忽前忽后。
+
+👉 闭卷做个三秒判断：口播讲完痛点要切入案例截图，同时你希望上一句吐槽余音压在截图前两秒上，该下达 `J-Cut` 还是 `L-Cut`，怎么写成一句给 AI 剪辑脚本的指令？
+"""
+    res_il = check_reply(good_interleave_zh, mode="micro", lang="zh")
+    if not res_il["passed"]:
+        failures.append(f"good_interleave_zh unexpectedly failed: {res_il['failures']} (count={res_il['prose_count']})")
+
     if failures:
         print("SELF-TEST FAILED:")
         for item in failures:
             print(f"  - {item}")
         return 1
-    print("SELF-TEST PASSED (10/10 checks green)")
+    print("SELF-TEST PASSED (16/16 checks green)")
     return 0
 
 
@@ -553,6 +887,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_rep.add_argument("file", type=Path, help="Path to Markdown reply file (or '-' for stdin)")
     p_rep.add_argument("--mode", choices=list(BUDGETS.keys()), required=True)
     p_rep.add_argument("--lang", choices=["zh", "en"], required=True)
+
+    p_learn = sub.add_parser("check-learn", help="Check a LEARN.md file for Ticket 03 state invariants")
+    p_learn.add_argument("file", type=Path, help="Path to LEARN.md file (or '-' for stdin)")
 
     args = parser.parse_args(argv)
     if args.self_test:
@@ -576,6 +913,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         result = check_reply(content, mode=args.mode, lang=args.lang)
         status = "PASS" if result["passed"] else "FAIL"
         print(f"{status} | prose_count={result['prose_count']} | budget={result['budget']}")
+        for fail in result["failures"]:  # type: ignore[union-attr]
+            print(f"  - {fail}")
+        return 0 if result["passed"] else 1
+
+    if args.cmd == "check-learn":
+        if str(args.file) == "-":
+            content = sys.stdin.read()
+        else:
+            content = args.file.read_text(encoding="utf-8")
+        result = check_learn_state(content)
+        status = "PASS" if result["passed"] else "FAIL"
+        print(
+            f"{status} | promoted={result['promoted_count']} | "
+            f"in_flight={result['in_flight_count']} | misconceptions={result['misconception_count']}"
+        )
         for fail in result["failures"]:  # type: ignore[union-attr]
             print(f"  - {fail}")
         return 0 if result["passed"] else 1
