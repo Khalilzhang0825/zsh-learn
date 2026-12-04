@@ -145,7 +145,7 @@ John Dunlosky 等人（2013）在 [*Psychological Science in the Public Interest
 ---
 
 ### 3.3 本机 `teach`（Matt Pocock）：AI → 人类的“状态化长期教学操作系统”
-> **信源**：本机技能 [teach/SKILL.md](file:///Users/zsh/.agents/skill-vault/skills/teach/SKILL.md) 及配套规范（`MISSION-FORMAT.md`、`RESOURCES-FORMAT.md`、`GLOSSARY-FORMAT.md`、`LEARNING-RECORD-FORMAT.md`，配套 `wait-what`；源自 [mattpocock/skills](https://github.com/mattpocock/skills)）
+> **信源**：开源技能 `teach/SKILL.md` 及配套规范（`MISSION-FORMAT.md`、`RESOURCES-FORMAT.md`、`GLOSSARY-FORMAT.md`、`LEARNING-RECORD-FORMAT.md`，配套 `wait-what`；源自 [mattpocock/skills](https://github.com/mattpocock/skills)）
 
 如果说 `ELI5` 是单次对话里的“完美讲解器”，那么 `teach` 则是把**现代认知科学、维果茨基教育心理学与软件工程架构彻底融为一体的“跨会话教学操作系统”**。它的设计哲学堪称当前 AI Agent 教育领域的天花板：
 
@@ -163,7 +163,7 @@ John Dunlosky 等人（2013）在 [*Psychological Science in the Public Interest
 ---
 
 ### 3.4 本机 `learn-taste`（Emil Kowalski）：人类 → AI 的“隐性品味逆向学习与规则固化”
-> **信源**：本机技能 [learn-taste/SKILL.md](file:///Users/zsh/.agents/skill-vault/skills/learn-taste/SKILL.md)（源自 [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/learn-taste)；注：本机检索到的两项学习类核心技能即为 `teach` 与 `learn-taste`）
+> **信源**：开源技能 `learn-taste/SKILL.md`（源自 [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/main/skills/learn-taste)）
 
 前面三者都在解决“人类如何借助 AI 学得更快、控得更准”，而 `learn-taste` 补上了最容易被忽略的另一半拼图——**“协作中，AI 如何从人类每一次微妙纠偏中学习，把人类的隐性直觉固化为永不退化的系统能力？”**
 

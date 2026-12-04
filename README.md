@@ -118,7 +118,7 @@ Shift depth or mode mid-conversation in plain English or Chinese:
 
 ```bash
 # 1. Clone once locally
-git clone <repo-url> zsh-learn
+git clone https://github.com/Khalilzhang0825/zsh-learn.git
 ```
 
 ### Antigravity

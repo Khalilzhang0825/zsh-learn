@@ -118,7 +118,7 @@ python3 scripts/check_html_aid.py --self-test
 
 ```bash
 # 1. 本地克隆仓库
-git clone <repo-url> zsh-learn
+git clone https://github.com/Khalilzhang0825/zsh-learn.git
 ```
 
 ### Antigravity
