@@ -1,4 +1,5 @@
 .DS_Store
 .scratch/
+.learn/
 *.tmp
 node_modules/

@@ -9,5 +9,7 @@
 
 ## Consequences
 
-- Before generating any HTML aid, the agent classifies the content's primary cognitive load: prose/derivation-heavy → `Essay Flow`; hands-on comparison/parameter-play/lookup-heavy → `Split Lab`.
-- Both layouts share identical typography, colorblind-safe Okabe-Ito tokens, tactile motion curves, and anti-AI-slop rules (explicitly rejecting both Gen-1 dark purple-blue gradients and Gen-2 warm-beige/terracotta clichés).
+- Before generating any visual aid, the agent applies a **Two-Speed Visual Ladder** grounded in **Plain-Language First → Term Second**:
+  - **Speed 1 (`Concept Blueprint SVG`)**: lightweight standalone vector diagram (`templates/blueprint-anatomy.svg`, ~110–150 lines) when 2D spatial anatomy or vague-to-precision term mapping communicates fastest and embeds cleanly in notes without browser switching.
+  - **Speed 2 (`Essay Flow` / `Split Lab` HTML)**: interactive single-file HTML when dynamic parameter play, audio synthesis, live rendering, or clickable prompt rewrites carry the load (prose/derivation-heavy → `Essay Flow`; hands-on switches/sliders/lookup → `Split Lab`). Every visual aid opens with a concise plain-language intro + analogy and uses beginner-readable control labels paired with secondary precision term badges.
+- All formats share identical typography, colorblind-safe Okabe-Ito tokens, tactile motion curves, and anti-AI-slop rules (explicitly rejecting both Gen-1 dark purple-blue gradients and Gen-2 warm-beige/terracotta clichés).

@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en" data-layout="split-lab">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Split Lab — Interactive Teaching Aid Foundation</title>
+  <style>
+    :root {
+      --bg: #ffffff;          --bg-subtle: #f7f7f5;  --bg-stage: #fafaf8;
+      --ink: #171715;         --ink-secondary: #4e4e48; --ink-muted: #64645c;
+      --border: #e5e5df;      --border-strong: #c8c8be;
+      --blue: #006ba6;        --blue-bg: #eef6fb;
+      --green: #007554;       --green-bg: #edf8f4;
+      --orange: #945700;      --orange-bg: #fdf6e9;  --orange-stroke: #c97a00;
+      --red: #b84200;         --red-bg: #fdf1ec;
+      --serif: "Iowan Old Style", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.65; }
+    .overview-band { background: var(--bg); border-bottom: 1px solid var(--border); padding: 1.5rem 1.25rem; }
+    .overview-inner { max-width: 1120px; margin: 0 auto; }
+    .overview-band svg { display: block; width: 100%; height: auto; margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-stage); }
+    .grid { display: grid; grid-template-columns: 1fr; min-height: 100vh; }
+    .left { background: var(--bg-subtle); padding: 1.75rem 1.25rem 2.5rem; border-bottom: 1px solid var(--border); }
+    .right { background: var(--bg); display: flex; flex-direction: column; }
+    .kicker { font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); margin: 0 0 0.5rem; }
+    h1 { font-family: var(--serif); font-size: clamp(1.55rem, 3vw, 2.05rem); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 0.7rem; }
+    .lead { color: var(--ink-secondary); margin: 0 0 1.4rem; font-size: 0.96rem; }
+    .chapter { width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.95rem 1rem; margin-bottom: 0.75rem; cursor: pointer; transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out); }
+    .chapter:hover { border-color: var(--border-strong); }
+    .chapter[aria-current="true"] { border-color: var(--blue); background: var(--blue-bg); }
+    .ch-num { font-family: var(--mono); font-size: 0.74rem; color: var(--blue); font-variant-numeric: tabular-nums; margin-bottom: 0.2rem; }
+    .ch-title { font-family: var(--serif); font-size: 1.05rem; font-weight: 600; color: var(--ink); margin: 0 0 0.3rem; }
+    .ch-desc { font-size: 0.88rem; color: var(--ink-secondary); margin: 0; }
+    .tabbar { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.8rem 1.25rem; border-bottom: 1px solid var(--border); background: var(--bg-stage); }
+    .tab { font-family: var(--sans); font-size: 0.85rem; font-weight: 500; padding: 0.4rem 0.8rem; border-radius: 5px; border: 1px solid transparent; background: transparent; color: var(--ink-secondary); cursor: pointer; transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
+    .tab:hover { color: var(--ink); background: var(--bg-subtle); }
+    .tab[aria-selected="true"] { background: var(--bg); border-color: var(--border-strong); color: var(--ink); font-weight: 600; }
+    .pane-body { padding: 1.35rem 1.25rem 2.25rem; flex: 1; }
+    .tab-panel[hidden] { display: none; }
+    .panel { border: 1px solid var(--border); border-radius: 6px; padding: 1.1rem; background: var(--bg-stage); margin-bottom: 1rem; }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem; }
+    .panel-title { font-family: var(--mono); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+    .badge { font-family: var(--mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; padding: 0.16rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg); }
+    .badge[data-tone="blue"] { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+    .badge[data-tone="green"] { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .badge[data-tone="red"] { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+    .stage { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 0.85rem; }
+    .stage svg { display: block; width: 100%; height: auto; }
+    .controls { display: grid; gap: 0.7rem; margin-top: 0.85rem; }
+    .slider-row { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 0.65rem; font-size: 0.84rem; }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
+    .preset-group, .chip-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .btn { font-family: var(--sans); font-size: 0.82rem; font-weight: 500; padding: 0.34rem 0.7rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--ink-secondary); cursor: pointer; transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out); }
+    .btn:hover { border-color: var(--ink); color: var(--ink); }
+    .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+    .diff-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-top: 0.85rem; }
+    .diff-card { border: 1px solid var(--border); border-radius: 5px; padding: 0.85rem; background: var(--bg); }
+    .diff-card.bad { background: var(--red-bg); border-color: var(--red); }
+    .diff-card.good { background: var(--green-bg); border-color: var(--green); }
+    .diff-tag { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.3rem; }
+    .diff-card.bad .diff-tag { color: var(--red); }
+    .diff-card.good .diff-tag { color: var(--green); }
+    .diff-card p { margin: 0; font-size: 0.9rem; }
+    .sv-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: var(--bg); }
+    .sv-table th, .sv-table td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .sv-table th { font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); background: var(--bg-subtle); }
+    .sv-table td:first-child { font-family: var(--mono); color: var(--blue); font-weight: 600; white-space: nowrap; }
+    .pill-bad { display: inline-block; padding: 0.1rem 0.42rem; border-radius: 4px; background: var(--red-bg); color: var(--red); font-size: 0.8rem; }
+    .pill-good { display: inline-block; padding: 0.1rem 0.42rem; border-radius: 4px; background: var(--green-bg); color: var(--green); font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+    @media (min-width: 640px) { .diff-grid { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 960px) {
+      .grid { grid-template-columns: 42% 58%; }
+      .left { border-bottom: none; border-right: 1px solid var(--border); padding: 2rem 1.75rem 3rem; }
+      .right { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+      .pane-body { padding: 1.5rem 1.75rem 2.5rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+    @media print {
+      body { background: #ffffff; color: #000000; }
+      .grid { grid-template-columns: 1fr; }
+      .left { background: #ffffff; border: none; padding: 0 0 1rem; }
+      .right { position: static; height: auto; overflow: visible; }
+      .tabbar, .controls, .preset-group, .chip-bar, button.btn { display: none !important; }
+      .tab-panel[hidden] { display: block !important; }
+      .chapter, .panel { break-inside: avoid; background: #ffffff; background-image: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Lean Split Lab visual foundation with mandatory top inline Overview SVG hero. Expand left rail into thorough progressive chapters and right workbench into domain-native interactive controls while preserving tokens and Seam 2 invariants. -->
+  <header class="overview-band" aria-label="Concept Overview Map">
+    <div class="overview-inner">
+      <p class="kicker">Domain · Unified Learning Page · 5-Second Overview</p>
+      <h1>Start with the Big Picture, Then Explore Every Lever</h1>
+      <svg data-role="overview-svg" viewBox="0 0 1080 156" role="img" aria-label="5-second concept overview diagram">
+        <defs>
+          <marker id="ov-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 Z" fill="var(--blue)" /></marker>
+        </defs>
+        <rect x="20" y="22" width="290" height="112" rx="7" fill="var(--red-bg)" stroke="var(--red)" stroke-width="1.4" />
+        <text x="165" y="64" text-anchor="middle" fill="var(--red)" font-family="var(--sans)" font-size="15" font-weight="700">1. Vague Request</text>
+        <text x="165" y="94" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--sans)" font-size="12.5">Missing rules force average guesses</text>
+        <line x1="322" y1="78" x2="378" y2="78" stroke="var(--blue)" stroke-width="2" marker-end="url(#ov-arrow)" />
+        <rect x="392" y="22" width="300" height="112" rx="7" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.4" />
+        <text x="542" y="64" text-anchor="middle" fill="var(--blue)" font-family="var(--sans)" font-size="15" font-weight="700">2. Plain-Language Levers</text>
+        <text x="542" y="94" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--sans)" font-size="12.5">Lock audience, shape, example &amp; bounds</text>
+        <line x1="704" y1="78" x2="760" y2="78" stroke="var(--blue)" stroke-width="2" marker-end="url(#ov-arrow)" />
+        <rect x="774" y="22" width="286" height="112" rx="7" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1.4" />
+        <text x="917" y="64" text-anchor="middle" fill="var(--green)" font-family="var(--sans)" font-size="15" font-weight="700">3. Precision Output</text>
+        <text x="917" y="94" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--sans)" font-size="12.5">Predictable result + reusable terms</text>
+      </svg>
+    </div>
+  </header>
+
+  <div class="grid">
+    <aside class="left" aria-label="Guided chapters">
+      <p class="lead">Open with 2 plain sentences and an everyday analogy explaining what this concept is. Every control below leads with plain human words, paired with its precision term underneath.</p>
+      <button id="chSim" class="chapter" type="button" data-tab="sim" aria-current="true">
+        <div class="ch-num">01 · TRY IT · MODULAR SCALE &amp; MEASURE</div>
+        <div class="ch-title">Make Headlines Stand Out &amp; Keep Lines Easy to Follow</div>
+        <p class="ch-desc">Drag size step and line width to feel why tiny jumps blur headings and wide rows tire your eyes.</p>
+      </button>
+      <button id="chBench" class="chapter" type="button" data-tab="bench" aria-current="false">
+        <div class="ch-num">02 · STEER AI · AI SLOP VS. PRECISION TERMS</div>
+        <div class="ch-title">Turn Vague Wishes into Clear AI Instructions</div>
+        <p class="ch-desc">Flip plain-language switches to see the exact precision terms that stop AI from guessing.</p>
+      </button>
+      <button id="chRef" class="chapter" type="button" data-tab="ref" aria-current="false">
+        <div class="ch-num">03 · CHEAT SHEET · HIGH-LEVERAGE TERMINOLOGY</div>
+        <div class="ch-title">Printable Plain-Word → Precision-Term Guide</div>
+        <p class="ch-desc">Simple rules, banned vague words, and copy-ready AI phrases formatted for Cmd/Ctrl+P.</p>
+      </button>
+    </aside>
+
+    <section class="right" aria-label="Interactive workbench">
+      <div class="tabbar" role="tablist" aria-label="Workbench views">
+        <button id="tabSim" class="tab" type="button" role="tab" data-t="sim" aria-selected="true" aria-controls="panel-sim">Simulator</button>
+        <button id="tabBench" class="tab" type="button" role="tab" data-t="bench" aria-selected="false" aria-controls="panel-bench">Rewrite Bench</button>
+        <button id="tabRef" class="tab" type="button" role="tab" data-t="ref" aria-selected="false" aria-controls="panel-ref">Lookup Table</button>
+      </div>
+
+      <div class="pane-body">
+        <div id="panel-sim" class="tab-panel" role="tabpanel">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Scale-Step Geometry</span>
+              <span id="ratioBadge" class="badge" data-tone="green">1.25× · Clear Hierarchy</span>
+            </div>
+            <div class="stage">
+              <svg viewBox="0 0 560 154" role="img" aria-label="Type scale bars">
+                <defs>
+                  <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 Z" fill="var(--blue)" /></marker>
+                  <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 Z" fill="var(--green)" /></marker>
+                  <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 Z" fill="var(--red)" /></marker>
+                </defs>
+                <rect id="barH1" x="16" y="16" width="380" height="28" rx="4" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.5" />
+                <text id="lblH1" x="28" y="34" fill="var(--blue)" font-family="var(--mono)" font-size="11.5" class="num">H1 · 31.3px</text>
+                <rect id="barH2" x="16" y="54" width="280" height="24" rx="4" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1.5" />
+                <text id="lblH2" x="28" y="70" fill="var(--green)" font-family="var(--mono)" font-size="11" class="num">H2 · 25.0px</text>
+                <rect id="barBody" x="16" y="88" width="200" height="22" rx="4" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.5" />
+                <text x="28" y="103" fill="var(--ink-secondary)" font-family="var(--mono)" font-size="11">Body · 16.0px</text>
+                <rect id="barMeta" x="16" y="120" width="150" height="20" rx="4" fill="var(--orange-bg)" stroke="var(--orange-stroke)" stroke-width="1.2" />
+                <text x="28" y="134" fill="var(--orange)" font-family="var(--mono)" font-size="10.5">Meta / caption</text>
+                <line id="gapLine" x1="224" y1="30" x2="392" y2="30" stroke="var(--green)" stroke-width="1.75" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)" />
+              </svg>
+            </div>
+            <div class="controls">
+              <div class="preset-group" role="group" aria-label="Scale presets">
+                <button id="preFlat" class="btn" type="button" aria-pressed="false">Flat 1.10×</button>
+                <button id="preEdit" class="btn" type="button" aria-pressed="true">Editorial 1.25×</button>
+                <button id="preBold" class="btn" type="button" aria-pressed="false">Display 1.42×</button>
+              </div>
+              <div class="slider-row">
+                <label for="scaleSlider">Modular Scale</label>
+                <input id="scaleSlider" type="range" min="1.08" max="1.50" step="0.01" value="1.25" />
+                <span id="scaleVal" class="num">1.25×</span>
+              </div>
+              <div class="slider-row">
+                <label for="measureSlider">Measure</label>
+                <input id="measureSlider" type="range" min="45" max="90" step="1" value="66" />
+                <span id="measureVal" class="num">66ch</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-bench" class="tab-panel" role="tabpanel" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Control-Precision Meter</span>
+              <span id="leverBadge" class="badge" data-tone="blue">2 / 3 Levers Active</span>
+            </div>
+            <div class="chip-bar" role="group" aria-label="Toggle precision levers">
+              <button id="lvScale" class="btn" type="button" aria-pressed="true">Modular Scale</button>
+              <button id="lvMeasure" class="btn" type="button" aria-pressed="true">Measure (ch)</button>
+              <button id="lvLeading" class="btn" type="button" aria-pressed="false">Unitless Leading</button>
+            </div>
+            <div class="diff-grid">
+              <div class="diff-card bad">
+                <div class="diff-tag">Avoid · Vague AI Slop</div>
+                <p>"Make the typography clean, modern, and easier to read with better hierarchy."</p>
+              </div>
+              <div class="diff-card good">
+                <div class="diff-tag">Use · Precision AI-Steering</div>
+                <p id="livePrompt">Format article typography using these constraints: 1.25× modular scale from 16px body, 66ch measure.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-ref" class="tab-panel" role="tabpanel" hidden>
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">High-Leverage Terminology Lookup</span>
+              <span class="badge">Print-Ready</span>
+            </div>
+            <table class="sv-table">
+              <thead><tr><th>Term</th><th>Avoid</th><th>Guardrail</th><th>AI-Steering Phrase</th></tr></thead>
+              <tbody>
+                <tr><td>Modular Scale</td><td><span class="pill-bad">"better hierarchy"</span></td><td><span class="pill-good">1.20×–1.42×</span></td><td>Derive H1–H3 from a 16px base on a 1.25× ratio.</td></tr>
+                <tr><td>Measure</td><td><span class="pill-bad">"clean width"</span></td><td><span class="pill-good">55–72ch</span></td><td>Clamp prose column measure to 66ch max.</td></tr>
+                <tr><td>Leading</td><td><span class="pill-bad">"airy spacing"</span></td><td><span class="pill-good">1.55–1.72</span></td><td>Set unitless body line-height to 1.65; display to 1.18.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+    (function () {
+      const chapters = { sim: document.getElementById("chSim"), bench: document.getElementById("chBench"), ref: document.getElementById("chRef") };
+      const tabs = { sim: document.getElementById("tabSim"), bench: document.getElementById("tabBench"), ref: document.getElementById("tabRef") };
+      const panels = { sim: document.getElementById("panel-sim"), bench: document.getElementById("panel-bench"), ref: document.getElementById("panel-ref") };
+      const scaleSlider = document.getElementById("scaleSlider");
+      const measureSlider = document.getElementById("measureSlider");
+      const scaleVal = document.getElementById("scaleVal");
+      const measureVal = document.getElementById("measureVal");
+      const ratioBadge = document.getElementById("ratioBadge");
+      const barH1 = document.getElementById("barH1");
+      const barH2 = document.getElementById("barH2");
+      const barMeta = document.getElementById("barMeta");
+      const lblH1 = document.getElementById("lblH1");
+      const lblH2 = document.getElementById("lblH2");
+      const gapLine = document.getElementById("gapLine");
+      const preFlat = document.getElementById("preFlat");
+      const preEdit = document.getElementById("preEdit");
+      const preBold = document.getElementById("preBold");
+      const lvScale = document.getElementById("lvScale");
+      const lvMeasure = document.getElementById("lvMeasure");
+      const lvLeading = document.getElementById("lvLeading");
+      const leverBadge = document.getElementById("leverBadge");
+      const livePrompt = document.getElementById("livePrompt");
+
+      const levers = { scale: true, measure: true, leading: false };
+
+      function switchTab(id) {
+        Object.keys(panels).forEach(function (k) {
+          const active = k === id;
+          panels[k].hidden = !active;
+          tabs[k].setAttribute("aria-selected", String(active));
+          chapters[k].setAttribute("aria-current", String(active));
+        });
+      }
+      Object.keys(tabs).forEach(function (k) {
+        tabs[k].addEventListener("click", function () { switchTab(k); });
+        chapters[k].addEventListener("click", function () { switchTab(k); });
+      });
+
+      function updatePrompt() {
+        const r = parseFloat(scaleSlider.value).toFixed(2);
+        const m = parseInt(measureSlider.value, 10);
+        const parts = [];
+        if (levers.scale) parts.push(r + "× modular scale from a 16px body base");
+        if (levers.measure) parts.push(m + "ch prose measure");
+        if (levers.leading) parts.push("1.65 unitless body leading (1.18 display)");
+        leverBadge.textContent = parts.length + " / 3 Levers Active";
+        livePrompt.textContent = parts.length
+          ? "Format article typography using these constraints: " + parts.join(", ") + "."
+          : "No precision levers active—model will fall back to generic defaults.";
+      }
+
+      function updateSim() {
+        const r = parseFloat(scaleSlider.value);
+        const m = parseInt(measureSlider.value, 10);
+        const h1 = 16 * r * r * r;
+        const h2 = 16 * r * r;
+        const h1W = Math.min(520, Math.round(140 + h1 * 7.2));
+        const h2W = Math.min(440, Math.round(125 + h2 * 6.0));
+        const metaW = Math.max(150, Math.round(200 / r));
+        barH1.setAttribute("width", String(h1W));
+        barH2.setAttribute("width", String(h2W));
+        barMeta.setAttribute("width", String(metaW));
+        lblH1.textContent = "H1 · " + h1.toFixed(1) + "px";
+        lblH2.textContent = "H2 · " + h2.toFixed(1) + "px";
+        scaleVal.textContent = r.toFixed(2) + "×";
+        measureVal.textContent = m + "ch";
+        gapLine.setAttribute("x1", "220");
+        gapLine.setAttribute("x2", String(Math.max(228, 16 + h1W)));
+        if (r < 1.17) {
+          ratioBadge.textContent = r.toFixed(2) + "× · Flat Hierarchy";
+          ratioBadge.setAttribute("data-tone", "red");
+          gapLine.setAttribute("stroke", "var(--red)");
+          gapLine.setAttribute("marker-start", "url(#arrow-red)");
+          gapLine.setAttribute("marker-end", "url(#arrow-red)");
+        } else {
+          ratioBadge.textContent = r.toFixed(2) + "× · Clear Hierarchy";
+          ratioBadge.setAttribute("data-tone", "green");
+          gapLine.setAttribute("stroke", "var(--green)");
+          gapLine.setAttribute("marker-start", "url(#arrow-green)");
+          gapLine.setAttribute("marker-end", "url(#arrow-green)");
+        }
+        preFlat.setAttribute("aria-pressed", String(Math.abs(r - 1.10) < 0.005));
+        preEdit.setAttribute("aria-pressed", String(Math.abs(r - 1.25) < 0.005));
+        preBold.setAttribute("aria-pressed", String(Math.abs(r - 1.42) < 0.005));
+        updatePrompt();
+      }
+
+      scaleSlider.addEventListener("input", updateSim);
+      measureSlider.addEventListener("input", updateSim);
+      preFlat.addEventListener("click", function () { scaleSlider.value = "1.10"; updateSim(); });
+      preEdit.addEventListener("click", function () { scaleSlider.value = "1.25"; updateSim(); });
+      preBold.addEventListener("click", function () { scaleSlider.value = "1.42"; updateSim(); });
+
+      function toggleLever(key, btn) {
+        levers[key] = !levers[key];
+        btn.setAttribute("aria-pressed", String(levers[key]));
+        updatePrompt();
+      }
+      lvScale.addEventListener("click", function () { toggleLever("scale", lvScale); });
+      lvMeasure.addEventListener("click", function () { toggleLever("measure", lvMeasure); });
+      lvLeading.addEventListener("click", function () { toggleLever("leading", lvLeading); });
+      updateSim();
+    })();
+  </script>
+</body>
+</html>
