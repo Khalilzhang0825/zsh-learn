@@ -41,15 +41,16 @@ Every conversational turn follows **Turn Rhythm** (Full 5-Part for teaching micr
 
 ---
 
-## Two-Speed Visual System (`Blueprint SVG` + `Essay Flow` & `Split Lab`)
+## HTML-First Unified Learning Page (`Overview SVG` + `Split Lab` & `Essay Flow`)
 
-Dialogue carries the primary teaching load ([ADR-0001](docs/adr/0001-dialogue-led-html-aids.md)). Every explanation and visual aid enforces **Plain-Language First → Term Second** (starting with everyday intuition and analogy before naming specialist terms). When static prose falls short, `zsh-learn` routes along a **Two-Speed Visual Ladder** over one unified paper-white, WCAG AA (`>=4.6:1`) Okabe-Ito token system ([ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md)):
+Raw chat AI dumps walls of text you forget ten minutes later. `zsh-learn` delivers **one complete, self-contained, offline HTML learning page** directly outside your active repository and replies in chat with **only the clickable file link** ([ADR-0004](docs/adr/0004-html-first-unified-learning-page.md), [ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md)):
 
-- **Speed 1 · `Concept Blueprint SVG`** ([templates/blueprint-anatomy.svg](templates/blueprint-anatomy.svg)) — ~110–150 line standalone vector diagram mapping plain-language steps to **High-Leverage Terminology** and AI-steering phrases; embeds cleanly in Markdown, Notion, or Obsidian with zero browser friction.
-- **Speed 2A · `Essay Flow` HTML** ([templates/aid-essay-flow.html](templates/aid-essay-flow.html)) — 660px single-column narrative, zero top-bar chrome, floating margin sidenotes (`>=1080px`), and inline playable simulations for causal mental models.
-- **Speed 2B · `Split Lab` HTML** ([templates/aid-split-lab.html](templates/aid-split-lab.html)) — Sticky 42%/58% two-pane workbench (`>=960px`, collapsing cleanly below) with plain-language switches, live prompt rewrites, and printable lookup sheets.
+1. **Top Inline Overview `<svg>` (`data-role="overview-svg"`):** A crisp bird's-eye visual diagram at the top of the page so you grasp the whole mental model in 5 seconds.
+2. **Plain-Language Foundation & Analogy:** Jargon-free explanation + grounded everyday analogy before any specialist terminology appears.
+3. **Interactive Hands-On Workbench:** Clean, plain-language switches and sliders (with precision terms tucked underneath as secondary badges) routed to either **`Split Lab`** ([templates/aid-split-lab.html](templates/aid-split-lab.html), sticky 42%/58% workbench at `>=960px`) or **`Essay Flow`** ([templates/aid-essay-flow.html](templates/aid-essay-flow.html), 660px narrative column with floating sidenotes at `>=1080px`).
+4. **Thorough Practitioner Depth & Native-First Terminology:** Progressive chapters covering underlying mechanisms, non-obvious boundary traps, system-level horizon, 10-second AI output audit checklists, and a printable terminology dictionary authored natively in your language (English terms added only when you ask for them or for literal code/API identifiers).
 
-All three formats share crisp Latin-first bilingual typography, `@media print` styling, non-destructive range sliders, and explicit bans on both Gen-1 dark-purple gradients and Gen-2 `#F4F1EA` warm-beige clichés. Iterative edits update `aids/<slug>.<svg|html>` in place (zero `v2` duplicates) and pass automated verification via [scripts/check_html_aid.py](scripts/check_html_aid.py).
+Both layouts share one paper-white WCAG AA (`>=4.6:1`) Okabe-Ito token contract, `@media print` styling, non-destructive range sliders, and explicit bans on Gen-1 dark-purple gradients and Gen-2 `#F4F1EA` warm-beige clichés—verified automatically by [scripts/check_html_aid.py](scripts/check_html_aid.py).
 
 ---
 
@@ -177,7 +178,7 @@ cp zsh-learn/scripts/check_html_aid.py .agents/skills/zsh-learn/scripts/
 | [templates/LEARN.md](templates/LEARN.md) · [templates/PLAYBOOK.md](templates/PLAYBOOK.md) | Single-console workspace schema and portable Stage 3 craft playbook starter |
 | [templates/blueprint-anatomy.svg](templates/blueprint-anatomy.svg) · [templates/aid-essay-flow.html](templates/aid-essay-flow.html) · [templates/aid-split-lab.html](templates/aid-split-lab.html) | Offline zero-dependency Concept Blueprint SVG and dual-layout HTML aid starter foundations |
 | [GLOSSARY.md](GLOSSARY.md) | Canonical domain terminology and `_Avoid_` vocabulary boundaries |
-| [ADR-0001](docs/adr/0001-dialogue-led-html-aids.md) · [ADR-0002](docs/adr/0002-out-of-repo-lean-workspace.md) · [ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md) | Architecture Decision Records for dialogue-led HTML aids, out-of-repo workspaces, and dual-layout visuals |
+| [ADR-0001](docs/adr/0001-dialogue-led-html-aids.md) · [ADR-0002](docs/adr/0002-out-of-repo-lean-workspace.md) · [ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md) · [ADR-0004](docs/adr/0004-html-first-unified-learning-page.md) | Architecture Decision Records (out-of-repo workspaces, dual-layout visuals, and HTML-first unified learning pages) |
 | [docs/research/global-learning-methods-report.md](docs/research/global-learning-methods-report.md) | Archived cognitive science synthesis and 4-source AI × Human learning analysis |
 | [evals/scenarios.md](evals/scenarios.md) · [evals/results.md](evals/results.md) · [evals/rubric.md](evals/rubric.md) | Open 14-scenario multi-domain benchmark suite, verified Baseline vs. `zsh-learn` results, and binary rubric |
 | [scripts/check_seam1_eval.py](scripts/check_seam1_eval.py) · [scripts/check_html_aid.py](scripts/check_html_aid.py) | Zero-dependency automated Seam 1 and Seam 2 contract checkers |

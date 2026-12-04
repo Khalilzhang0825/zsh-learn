@@ -41,15 +41,16 @@
 
 ---
 
-## 双速视觉系统（`Blueprint SVG` + `Essay Flow` 与 `Split Lab`）
+## HTML 优先的一体化学习页（顶部概览 SVG + 白话讲解 + 交互工作台）
 
-教学主信道永远是对话（[ADR-0001](docs/adr/0001-dialogue-led-html-aids.md)），所有讲解与视觉控件一律坚持**「先白话破冰 + 日常类比 → 再贴专业术语标签」**。当纯文本不足以一眼看穿时，按 **双速视觉梯度** 共用同一套纸白浅色优先、WCAG AA（`>=4.6:1`）Okabe-Ito 视觉 Token 生成离线单文件（[ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md)）：
+直接问 AI 往往只会吐出一大段聊完就忘的文字墙。`zsh-learn` 默认直接为你生成**一份完整的离线单文件 HTML 学习页**（存于项目仓库外，聊天区**只返回可点击的本地链接、不做冗长文字复述**，见 [ADR-0004](docs/adr/0004-html-first-unified-learning-page.md)、[ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md)）：
 
-- **Speed 1 · `Concept Blueprint SVG`**（[templates/blueprint-anatomy.svg](templates/blueprint-anatomy.svg)）— 约 110–150 行轻量矢量解剖蓝图，一图把「白话动作 → 专业术语（Brain API）→ 控 AI 参数」全部映射清楚，可直接内嵌 Markdown、Obsidian 或 Notion，零切屏摩擦。
-- **Speed 2A · `Essay Flow` HTML**（[templates/aid-essay-flow.html](templates/aid-essay-flow.html)）— 660px 单栏叙事排布，零顶部装饰栏，宽屏（`>=1080px`）浮现页边注与内嵌可拖动模拟画布，适合因果与心智模型推导。
-- **Speed 2B · `Split Lab` HTML**（[templates/aid-split-lab.html](templates/aid-split-lab.html)）— 宽屏（`>=960px`）采用左 42% 白话开关/章节、右 58% 吸顶交互工作台（窄屏自动折叠为单栏），适合动手拨动术语杠杆看产出实时演变与打印速查表。
+1. **顶部内嵌概念概览 SVG（`data-role="overview-svg"`）：** 打开页面第一眼用 5 秒鸟瞰全局骨架与因果结构。
+2. **先讲人话 + 生活类比：** 零生词破冰，先用日常场景把底层原理讲透，再渐进引入专业概念。
+3. **白话优先的动手交互工作台：** 控件按钮一律使用大白话动作（中文术语轻挂下方），按认知形态自动路由至 **`Split Lab`**（[templates/aid-split-lab.html](templates/aid-split-lab.html)，宽屏左 42% 完整导读、右 58% 吸顶交互台）或 **`Essay Flow`**（[templates/aid-essay-flow.html](templates/aid-essay-flow.html)，660px 单栏叙事 + 宽屏页边注）。
+4. **懂行级完整篇幅 + 中文母语术语词典：** 完整覆盖底层机制、实战深坑、系统级行业视野、10 秒验货清单，以及可打印的纯中文专业术语与控 AI 句式表（仅在用户明确要求英文术语或字面代码标识符时附带英文）。
 
-三种形态共享拉丁优先中英混排字体栈、`@media print` 打印样式与防失焦滑块更新；明确拒绝第一代暗黑紫蓝渐变与第二代默认 `#F4F1EA` 暖米黄套路，禁止随系统自动暗色反相。同一概念迭代始终原地覆盖 `aids/<slug>.<svg|html>`（不产生 `v2` 副本），并由 [scripts/check_html_aid.py](scripts/check_html_aid.py) 自动校验。
+两种形态共享纸白浅色优先、WCAG AA（`>=4.6:1`）Okabe-Ito 视觉 Token、`@media print` 打印样式与防失焦滑块，拒绝第一代暗黑紫蓝渐变与第二代 `#F4F1EA` 暖米黄套路，并由 [scripts/check_html_aid.py](scripts/check_html_aid.py) 自动校验。
 
 ---
 
@@ -177,7 +178,7 @@ cp zsh-learn/scripts/check_html_aid.py .agents/skills/zsh-learn/scripts/
 | [templates/LEARN.md](templates/LEARN.md) · [templates/PLAYBOOK.md](templates/PLAYBOOK.md) | 单控制台 `LEARN.md` 模板与可迁移 Stage 3 `PLAYBOOK.md` 模板 |
 | [templates/blueprint-anatomy.svg](templates/blueprint-anatomy.svg) · [templates/aid-essay-flow.html](templates/aid-essay-flow.html) · [templates/aid-split-lab.html](templates/aid-split-lab.html) | 离线零依赖概念解剖蓝图 SVG 与双形态交互 HTML 底座 |
 | [GLOSSARY.md](GLOSSARY.md) | 领域规范术语表与 `_Avoid_` 边界定义 |
-| [ADR-0001](docs/adr/0001-dialogue-led-html-aids.md) · [ADR-0002](docs/adr/0002-out-of-repo-lean-workspace.md) · [ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md) | 架构决策记录（对话主导 + 按需 HTML、仓库外工作区与沙箱回退、双形态视觉系统） |
+| [ADR-0001](docs/adr/0001-dialogue-led-html-aids.md) · [ADR-0002](docs/adr/0002-out-of-repo-lean-workspace.md) · [ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md) · [ADR-0004](docs/adr/0004-html-first-unified-learning-page.md) | 架构决策记录（仓库外工作区、双形态视觉系统与 HTML 优先一体化学习页） |
 | [docs/research/global-learning-methods-report.md](docs/research/global-learning-methods-report.md) | 归档认知科学文献综述与四大 AI × 人类协作学习实践总报告 |
 | [evals/scenarios.md](evals/scenarios.md) · [evals/results.md](evals/results.md) · [evals/rubric.md](evals/rubric.md) | 开放 14 场景多领域评测集、Baseline vs. `zsh-learn` 实测结果与二元评分标准 |
 | [scripts/check_seam1_eval.py](scripts/check_seam1_eval.py) · [scripts/check_html_aid.py](scripts/check_html_aid.py) | 零依赖 Seam 1 与 Seam 2 自动化契约校验脚本 |

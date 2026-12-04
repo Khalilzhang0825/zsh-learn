@@ -20,6 +20,9 @@
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.65; }
+    .overview-band { background: var(--bg); border-bottom: 1px solid var(--border); padding: 1.5rem 1.25rem; }
+    .overview-inner { max-width: 1120px; margin: 0 auto; }
+    .overview-band svg { display: block; width: 100%; height: auto; margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-stage); }
     .grid { display: grid; grid-template-columns: 1fr; min-height: 100vh; }
     .left { background: var(--bg-subtle); padding: 1.75rem 1.25rem 2.5rem; border-bottom: 1px solid var(--border); }
     .right { background: var(--bg); display: flex; flex-direction: column; }
@@ -89,11 +92,32 @@
   </style>
 </head>
 <body>
-  <!-- Lean Split Lab visual foundation. Expand right-pane tabs with domain-native instruments (live rendered specimens, anatomy rulers, interactive state machines) while keeping tokens and Seam 2 invariants. -->
+  <!-- Lean Split Lab visual foundation with mandatory top inline Overview SVG hero. Expand left rail into thorough progressive chapters and right workbench into domain-native interactive controls while preserving tokens and Seam 2 invariants. -->
+  <header class="overview-band" aria-label="Concept Overview Map">
+    <div class="overview-inner">
+      <p class="kicker">Domain · Unified Learning Page · 5-Second Overview</p>
+      <h1>Start with the Big Picture, Then Explore Every Lever</h1>
+      <svg data-role="overview-svg" viewBox="0 0 1080 156" role="img" aria-label="5-second concept overview diagram">
+        <defs>
+          <marker id="ov-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 Z" fill="var(--blue)" /></marker>
+        </defs>
+        <rect x="20" y="22" width="290" height="112" rx="7" fill="var(--red-bg)" stroke="var(--red)" stroke-width="1.4" />
+        <text x="165" y="64" text-anchor="middle" fill="var(--red)" font-family="var(--sans)" font-size="15" font-weight="700">1. Vague Request</text>
+        <text x="165" y="94" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--sans)" font-size="12.5">Missing rules force average guesses</text>
+        <line x1="322" y1="78" x2="378" y2="78" stroke="var(--blue)" stroke-width="2" marker-end="url(#ov-arrow)" />
+        <rect x="392" y="22" width="300" height="112" rx="7" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="1.4" />
+        <text x="542" y="64" text-anchor="middle" fill="var(--blue)" font-family="var(--sans)" font-size="15" font-weight="700">2. Plain-Language Levers</text>
+        <text x="542" y="94" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--sans)" font-size="12.5">Lock audience, shape, example &amp; bounds</text>
+        <line x1="704" y1="78" x2="760" y2="78" stroke="var(--blue)" stroke-width="2" marker-end="url(#ov-arrow)" />
+        <rect x="774" y="22" width="286" height="112" rx="7" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1.4" />
+        <text x="917" y="64" text-anchor="middle" fill="var(--green)" font-family="var(--sans)" font-size="15" font-weight="700">3. Precision Output</text>
+        <text x="917" y="94" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--sans)" font-size="12.5">Predictable result + reusable terms</text>
+      </svg>
+    </div>
+  </header>
+
   <div class="grid">
     <aside class="left" aria-label="Guided chapters">
-      <p class="kicker">Domain · Split Lab · Plain Language First</p>
-      <h1>Start with Plain Intuition, Then Try the Levers</h1>
       <p class="lead">Open with 2 plain sentences and an everyday analogy explaining what this concept is. Every control below leads with plain human words, paired with its precision term underneath.</p>
       <button id="chSim" class="chapter" type="button" data-tab="sim" aria-current="true">
         <div class="ch-num">01 · TRY IT · MODULAR SCALE &amp; MEASURE</div>

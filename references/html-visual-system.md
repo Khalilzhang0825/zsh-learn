@@ -1,25 +1,27 @@
-# Visual & HTML Aid System Protocol
+# Unified HTML Visual System Protocol
 
-Single source of truth for **Interactive Teaching Aid** restraint, light-first WCAG AA visual tokens, anti-**AI Slop** visual craft, **Plain-Language First** visual/control simplicity, the **Two-Speed Visual Ladder** (**Speed 1: Concept Blueprint SVG** → **Speed 2: `Essay Flow` & `Split Lab` Interactive HTML**), in-place persistence, Quick Mode × Visual gating, and **Seam 2** verification.
+Single source of truth for `zsh-learn`'s **HTML-First Unified Learning Page** architecture: mandatory **Top Inline Overview `<svg>`**, unified light-first WCAG AA tokens, **Plain-Language First** controls, thorough **Competent Practitioner** substance, **`Split Lab`** & **`Essay Flow`** layouts, anti-**AI Slop** craft, zero-pollution in-place persistence, and **Seam 2** verification.
 
 ---
 
-## 1. Non-Prose Necessity Gate (Restraint First)
+## 1. HTML-First Unified Page Architecture (One Complete File)
 
-Dialogue is primary. Generate a standalone visual aid (`.svg` or `.html`) *only* when static prose falls short and the concept clears at least one of these **4 triggers**:
-1. **Dynamic Parameter Simulation** — manipulating continuous/discrete variables reveals cause-and-effect immediately (`J-Cut`/`L-Cut` timeline, CSS layout, drawdown curves).
-2. **Interactive AI Slop vs. High-Leverage Terminology Workbench** — toggling plain-language craft levers dynamically rewrites vague prompts into deterministic specs.
-3. **2D Spatial Concept Anatomy / State Machine** — multi-part concept decomposition, request lifecycles, or "vague wish → precision term" anatomy that reads 5× faster as a 2D map than linear bullets.
-4. **Dense Printable Reference / Lookup Sheet** — multi-attribute matrix kept open or printed during real work.
+When a learner invokes `zsh-learn` to learn any concept, term, bottleneck, or domain, generate **one complete, offline, zero-dependency HTML learning page** and return **only the clickable file link in chat (zero redundant chat lecture)**.
 
-**Restraint Rule:** When concise prose, a `❌/✅` contrast, and a static example explain the concept cleanly (e.g., defining `Idempotency` in text), generate **zero visual files**. Never wrap ordinary explanations in decorative cards.
-**Native Language & Native-First Terminology:** Set `<html lang="...">` (or `<svg>`) and author every kicker, chapter tag, heading, analogy, sidenote, control label, and terminology table natively with zero cross-language bleed. For Chinese learners, express **High-Leverage Terminology** in natural Chinese by default (no English kickers like `CHAPTER 01` or unsolicited English jargon badges); include English terms only when explicitly requested by the learner, or for literal code/syntax tokens and exact terms the learner typed.
+Every unified learning page combines **five cohesive layers in one file**:
+1. **Top Inline Overview `<svg>` (`data-role="overview-svg"`):** A crisp, paper-white bird's-eye visual map right at the top of the page so the learner grasps the big picture in 5 seconds before diving into details.
+2. **Plain-Language Foundation & Everyday Analogy:** Jargon-free explanation + concrete everyday analogy right after the overview SVG, establishing intuition before any specialist terminology appears.
+3. **Hands-On Interactive Workbench:** Clean, beginner-friendly controls where every switch/slider leads with **plain everyday human words** and tucks the **High-Leverage Terminology** cleanly underneath as a secondary badge.
+4. **Thorough Practitioner Depth (Starter ≠ Length Ceiling):** Keep starter templates lean to save input tokens and keep controls uncluttered—**but write the generated page's progressive chapters thoroughly enough to truly master the topic** (underlying mechanism, 3–4 non-obvious boundary traps, decision tables, system-level extensions, and a 10-second AI output audit checklist).
+5. **Printable Native-Language Terminology & AI-Steering Dictionary:** Complete lookup table mapping plain meaning → native **High-Leverage Terminology** → `_Avoid_` vague words → copy-ready AI-steering phrases.
+
+**Native Language & Native-First Terminology:** Set `<html lang="...">` and author every kicker, overview SVG label, chapter tag (`第 01 章`, not `CHAPTER 01`), control label, prose chapter, and table natively with zero cross-language bleed. For Chinese learners, express **High-Leverage Terminology** in natural Chinese by default; include English terms *only* when explicitly requested by the learner, or for literal code/protocol identifiers and exact words the learner typed.
 
 ---
 
 ## 2. Unified Light-First WCAG AA Token Contract
 
-All visual formats (**`Blueprint SVG`**, **`Essay Flow`**, **`Split Lab`**) share one offline, zero-dependency token contract (`--bg: #ffffff`, paired text contrast `>= 4.6:1`, diagram strokes `>= 3.0:1`, Latin-first font stacks). Never auto-invert via `@media (prefers-color-scheme: dark)` (optional dark mode requires an explicit `html[data-theme="dark"]` button).
+Both **`Split Lab`** and **`Essay Flow`** (and their inline overview `<svg>`) share one offline, zero-dependency token contract (`--bg: #ffffff`, paired text contrast `>= 4.6:1`, diagram strokes `>= 3.0:1`, Latin-first font stacks). Never auto-invert via `@media (prefers-color-scheme: dark)` (optional dark mode requires an explicit `html[data-theme="dark"]` toggle button).
 
 ```css
 :root {
@@ -39,67 +41,46 @@ All visual formats (**`Blueprint SVG`**, **`Essay Flow`**, **`Split Lab`**) shar
 
 - **`tabular-nums`**: Apply `font-variant-numeric: tabular-nums;` on readouts, timecodes, metrics, and tables.
 - **Motion**: Tactile `120ms` press / `160–180ms` state transitions via `var(--ease-out)`, disabled under `@media (prefers-reduced-motion: reduce)`.
-- **`@media print`**: Hide `.controls`, `.chip-bar`, tabbars, buttons (`display: none !important;`), enforce `body { background: #ffffff; color: #000000; }`, strip grid backgrounds, and apply `break-inside: avoid;` on stages and comparison panels.
+- **`@media print`**: Hide `.controls`, `.chip-bar`, tabbars, buttons (`display: none !important;`), enforce `body { background: #ffffff; color: #000000; }`, strip grid backgrounds, unstick `.right`, reveal `.tab-panel[hidden]`, and apply `break-inside: avoid;` on overview SVG, simulation stages, and cards.
 
 ---
 
-## 3. Anti-AI-Slop Craft, Plain-Language Simplicity & Domain-Native Interactivity
+## 3. Anti-AI-Slop Craft & Domain-Native Interactivity
 
-### Visual Restraint (Strict)
-- **Do:** Calm paper-white editorial typography, hairline borders, Okabe-Ito functional accents, self-contained inline CSS/SVG/JS.
+- **Do:** Calm paper-white editorial typography, hairline borders, Okabe-Ito functional accents, self-contained inline CSS/SVG/JS, and authentic domain-native instruments (Web Audio API synthesis for audio/editing, live rendered typography/DOM rulers for frontend/design, live AI output transformation switches for prompting/writing, step-through state machines for backend).
 - **Ban Gen-1 Clichés:** Dark purple-blue gradients (`#6366f1`, `#7c3aed`, `#1e1b4b`), neon glows, nested Bento grids, `border-l-4` spam (`>=3` cards), centered body copy, decorative heading emojis.
 - **Ban Gen-2 Clichés:** Reflexive `#F4F1EA` warm-beige + serif + terracotta defaults.
 - **Ban External Dependencies:** Zero CDN/Google Fonts/`@import`/external `<script src>`/`<link href>` URLs.
 
-### Beginner-Friendly Visual & Control Simplicity + Thorough Practitioner Substance (Mandatory)
-Learners open a teaching aid to truly understand a field or concept at **Competent Practitioner** depth—never intimidate them with cold jargon on buttons, *and* never starve them with a shallow 2-sentence toy card:
-1. **Plain-Language Intro & Analogy First:** Every HTML aid and SVG blueprint opens with a clear, jargon-free foundation and everyday analogy *before* introducing terminology or interactive controls.
-2. **Human Action First, Precision Term Second:** Every button, toggle switch, slider label, and diagram callout leads with **plain everyday human words** (e.g., `"Tell AI who will read this"`, `"Give 1 concrete example"`, `"Forbid guessing when info is missing"`), tucking the **High-Leverage Terminology** cleanly underneath as a secondary badge (`Context Anchor`, `Few-Shot`, `Fallback Guardrail`) so learners absorb the term naturally.
-3. **Lean Controls, Thorough Progressive Substance (Starter ≠ Length Ceiling):** Keep the **starter templates** lean to save input tokens, and keep UI controls clean and focused—**but write the generated teaching aid's prose, sections, and chapters thoroughly enough to genuinely teach the topic end-to-end** (progressive ladder inside the aid: ① Plain-language foundation & mental model → ② How the underlying system actually works → ③ Hands-on interactive controls → ④ Practitioner depth: boundary traps, failure modes, when the rule breaks, and system-level extensions → ⑤ Complete Brain-API lookup & reusable AI-steering recipes). Never mistake "short/thin copy" for "clean design."
-
-### Domain-Native Interactivity (When Interactive HTML Fires)
-Starter templates are **lean visual foundations, NOT interactive ceilings**. Keep the surface calm and beginner-readable while building the true domain-native instrument:
-- **Audio / Video Editing:** Browser-native Web Audio API synthesis so learners *hear* `J-Cut`/`L-Cut` offsets alongside the live SVG timeline.
-- **Frontend / Typography / CSS:** Live rendered specimen with toggleable anatomy overlays (measure ruler, leading guides).
-- **Prompting / Writing / Backend:** Clicking plain-language lever switches to watch one realistic messy input transform step-by-step from generic AI Slop into a crisp deliverable.
-
 ---
 
-## 4. Two-Speed Visual Ladder & Cognitive-Shape Router
+## 4. Dual Layout Specs & Cognitive-Shape Router
 
-Choose the lightest format that genuinely solves the cognitive bottleneck:
-
-| Speed & Format | When to Route Here | Starter Foundation | Core Layout Rules |
-| :--- | :--- | :--- | :--- |
-| **Speed 1 · Concept Blueprint SVG** (`svg-blueprint`, ~110–150 lines) | Fast 2D spatial anatomy of a concept or "vague wish → plain-language steps + precision terms" map that embeds cleanly in Markdown/notes with zero browser friction | [blueprint-anatomy.svg](../templates/blueprint-anatomy.svg) | Standalone valid XML `<svg viewBox="0 0 1160 740">`; paper-white `#ffffff` ground; Okabe-Ito accents; explicit `<marker>` fills; opens with 1-line plain-language analogy; maps everyday actions → **High-Leverage Terminology** → AI-steering phrases. |
-| **Speed 2A · `Essay Flow` HTML** (`essay-flow`) | Narrative derivation or causal mental-model walkthrough with an inline playable simulation | [aid-essay-flow.html](../templates/aid-essay-flow.html) | Zero top-bar chrome; `.wrap { max-width: 1040px; }`, `.col { max-width: 660px; }`; plain-language intro + analogy before `.inline-sim`; floating `.sidenote` at `@media (min-width: 1080px)` (`left: calc(100% + 44px); width: 240px;`). |
-| **Speed 2B · `Split Lab` HTML** (`split-lab`) | Hands-on parameter play, clickable **AI Slop** vs. **High-Leverage Terminology** prompt switches, or dense multi-term lookup without scroll-back | [aid-split-lab.html](../templates/aid-split-lab.html) | Single-column below `960px`; `@media (min-width: 960px)` `.grid { grid-template-columns: 42% 58%; }` with sticky `.right` (`position: sticky; top: 0; height: 100vh; overflow-y: auto;`); plain-language intro card at top of `.left` before switches/chapters; statically mounted `[hidden]` panels; `@media print` unsticks `.right` and reveals all panels. |
-
-**Upgrade Path:** If a learner views a Speed 1 SVG Blueprint and asks *"make it interactive"*, upgrade cleanly to Speed 2 (`Essay Flow` or `Split Lab`) using the exact same tokens and plain-language labels.
+| Primary Cognitive Shape | Layout & Starter | Structure (Both Start with Top Inline Overview `<svg>`) |
+| :--- | :--- | :--- |
+| Hands-on switches, **AI Slop** vs. precision prompt rewrites, parameter play, or multi-chapter guide + lookup without scroll-back | **`Split Lab`** (`data-layout="split-lab"`, [aid-split-lab.html](../templates/aid-split-lab.html)) | Full-width top **Overview SVG Hero** (`.overview-band`) → below it, single-column `<960px` / `@media (min-width: 960px)` `.grid { grid-template-columns: 42% 58%; }` with scrollable left thorough guide + plain-language switches and sticky right workbench (`position: sticky; top: 0; height: 100vh; overflow-y: auto;`) with statically mounted `[hidden]` tabs. |
+| Linear narrative derivation, causal timeline, or prose-led mental-model walkthrough with inline playable figure | **`Essay Flow`** (`data-layout="essay-flow"`, [aid-essay-flow.html](../templates/aid-essay-flow.html)) | Zero top-bar chrome; `.wrap { max-width: 1040px; }`, `.col { max-width: 660px; }`; opens with **Top Inline Overview `<svg>`** → plain-language intro + analogy → inline playable `.inline-sim` → floating `.sidenote` at `@media (min-width: 1080px)` (`left: calc(100% + 44px); width: 240px;`) → boundary traps & printable terminology table. |
 
 ---
 
 ## 5. Seam 2 Engineering Hygiene & Verification Gate
 
-Before returning any `.svg` or `.html` aid path, verify all invariants:
-1. **Zero External URLs** (`http://`, `https://`, `//` in scripts, links, `@import`, `url(...)`).
-2. **Non-Destructive Range Sliders (HTML)**: Mount `<input type="range">` once; update only targeted nodes inside `input` handlers—never rebuild an ancestor via `innerHTML`/`outerHTML`. Ensure `step` aligns cleanly with every preset value.
-3. **Explicit Colored SVG `<marker>` IDs**: Bind markers inside `<defs>` to explicit colors—never `fill="currentColor"` or `stroke="currentColor"` inside `<defs>`/`<marker>`.
-4. **Static DOM ID Integrity & Valid JS (HTML) / Valid XML (SVG)**: Every literal `getElementById`/`querySelector('#...')` matches an HTML `id="..."`, inline JS passes `node --check`, and standalone SVGs parse cleanly as XML.
-5. **Mandatory Verification Command**:
+Before returning the clickable HTML link to the learner, verify all invariants:
+1. **Inline Overview `<svg>` Present:** Page includes an inline `<svg data-role="overview-svg" viewBox="...">` near the top giving a 5-second visual concept map.
+2. **Zero External URLs:** Zero `http://`, `https://`, or `//` URLs in `<script src>`, `<link href>`, `@import`, or CSS `url(...)`.
+3. **Non-Destructive Range Sliders:** Mount `<input type="range">` once; update only targeted nodes inside `input` handlers—never rebuild an ancestor via `innerHTML`/`outerHTML`. Align `step` with every preset value.
+4. **Explicit Colored SVG `<marker>` IDs:** Bind `<marker>` fills inside `<defs>` to explicit colors—never `fill="currentColor"` or `stroke="currentColor"` inside `<defs>`/`<marker>`.
+5. **Static DOM ID Integrity & Valid JS:** Every literal `getElementById`/`querySelector('#...')` matches an HTML `id="..."`, and inline JS passes `node --check`.
+6. **Mandatory Verification Command:**
    ```bash
-   python3 scripts/check_html_aid.py <path-to-aid> --layout <svg-blueprint|essay-flow|split-lab>
+   python3 scripts/check_html_aid.py <path-to-file.html> --layout <split-lab|essay-flow>
    ```
 
 ---
 
-## 6. Persistence Loop & Quick Mode × Visual Gate
+## 6. Zero-Pollution Persistence & Minimal Chat Delivery
 
-### 6.1 Active Learning Workspace (In-Place Iteration)
-1. **Isolated Path Only**: Save exclusively under `~/learning-workspaces/<topic-slug>/aids/<slug>.<svg|html>` (or approved sandbox `./.learn/<topic-slug>/aids/<slug>.<svg|html>`). Zero standalone files in active repo roots.
-2. **In-Place Updates**: Overwrite `aids/<slug>.<svg|html>` in place on tweaks—never spawn `-v2` or `-final` duplicates.
-3. **Sync `LEARN.md` Section 5**: Append one row on creation (`Concept | aids/<slug>.<svg|html> | Blueprint SVG / Essay Flow / Split Lab | Purpose | YYYY-MM-DD`) and update that single row in place on edits.
-4. **Verify & Return**: Run `check_html_aid.py` until `PASS` (exit `0`), then return the clickable local path.
-
-### 6.2 Quick Mode × Visual 1-Line Ask-Before-Write Gate (`[INV-NO-POLLUTION]`)
-In **Quick Mode**, if a concept clears §1, deliver the complete conversational explanation first and **write zero files yet**. Close with **1 crisp line** asking for permission and target save path (naming `Blueprint SVG`, `Essay Flow`, or `Split Lab`). Write only after explicit approval.
+1. **Out-of-Repo Default Path:** Save directly to `~/learning-workspaces/<topic-slug>/<concept-slug>.html` (never inside an active Git repo root).
+2. **Sandbox Fallback:** If external writes to `~/` are blocked by a harness sandbox, offer a **1-line binary choice**: `(a)` save to isolated `./.learn/<topic-slug>/<concept-slug>.html` (reminding to add `.learn/` to `.gitignore`), or `(b)` stay text-only in chat.
+3. **In-Place Updates:** When the learner requests refinements, added chapters, or new examples for the same concept, overwrite the exact same `<concept-slug>.html` file in place (zero `-v2` / `-final` duplicates). If a `LEARN.md` workspace exists, sync Section 5 (Aids Index).
+4. **Minimal Chat Output:** Once `check_html_aid.py` exits `0` (`PASS`), return **only the clickable local file link** (plus at most 1 short pointer line—zero redundant Markdown lecture in chat).

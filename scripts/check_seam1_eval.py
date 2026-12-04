@@ -541,21 +541,15 @@ def validate_suite(repo_root: Path) -> List[str]:
         for needle in (
             "templates/LEARN.md",
             "Entry A",
-            "Entry B",
             "Domain Environment",
             "~/learning-workspaces/",
             ".learn/",
             "Primary Source Honesty",
             "references/progression-and-playbook.md",
-            "Observable Competency Gate",
-            "Brain-First Check",
-            "Term Promotion",
-            "In-Flight Candidates",
             "templates/PLAYBOOK.md",
             "PLAYBOOK.md",
-            "*inferred*",
-            "propose-then-stop",
-            "practitioner community",
+            "overview-svg",
+            "check_html_aid.py",
         ):
             if needle not in skill_visible:
                 errors.append(f"SKILL.md: missing contract item '{needle}'")
