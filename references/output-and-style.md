@@ -8,7 +8,7 @@ Single source of truth for conversational **Turn Rhythm**, prose-only length bud
 
 Write every structural label, quote, explanation, table, takeaway, and next action strictly in the learner's native language.
 
-- **Chinese (`zh`)**: Keep all structural chrome in natural Chinese (e.g., `[后端工程 · 快速模式 · 幂等性]`, `避开模糊词：……`, `可直接对 AI 说：……`). Keep English identifiers only for genuine domain terms practitioners use verbatim (`Idempotency`, `React Hydration`, `J-Cut`, `HTTP POST`). Never leak English instruction headers (`Key Takeaways`, `Next Action`, `Purpose before Mechanism`, `Avoid:`, `AI-Steering Phrase:`).
+- **Chinese (`zh`) — Native-First Terminology**: Keep all structural chrome, headings, chapter tags, and **High-Leverage Terminology** in natural Chinese by default (e.g., `[后端工程 · 快速模式 · 幂等性]`, `上下文锚定`, `少样本示例`, `兜底边界`, `避开模糊词：……`, `可直接对 AI 说：……`). Avoid gratuitous English terminology or parenthetical English translations unless the learner **explicitly requests English/bilingual terms** in their prompt. Restrict English tokens in default Chinese replies strictly to literal code/protocol identifiers (`HTTP POST`, `UNIQUE`, `Idempotency-Key` inside code/API specs) or exact English words the learner themselves asked about. Never leak English instruction headers (`Key Takeaways`, `Next Action`, `Purpose before Mechanism`, `Avoid:`, `AI-Steering Phrase:`).
 - **English (`en`)**: Keep 100% of prose, labels, and examples in natural English (`_Avoid_:`, `AI-steering phrase:`, `[Frontend · Quick Mode · React Hydration]`). Zero CJK characters may appear anywhere.
 
 ---

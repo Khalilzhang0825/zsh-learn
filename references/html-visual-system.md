@@ -13,7 +13,7 @@ Dialogue is primary. Generate a standalone visual aid (`.svg` or `.html`) *only*
 4. **Dense Printable Reference / Lookup Sheet** — multi-attribute matrix kept open or printed during real work.
 
 **Restraint Rule:** When concise prose, a `❌/✅` contrast, and a static example explain the concept cleanly (e.g., defining `Idempotency` in text), generate **zero visual files**. Never wrap ordinary explanations in decorative cards.
-**Native Language:** Set `<html lang="...">` (or `<svg>`) and author all labels, analogies, sidenotes, and examples natively with zero cross-language bleed.
+**Native Language & Native-First Terminology:** Set `<html lang="...">` (or `<svg>`) and author every kicker, chapter tag, heading, analogy, sidenote, control label, and terminology table natively with zero cross-language bleed. For Chinese learners, express **High-Leverage Terminology** in natural Chinese by default (no English kickers like `CHAPTER 01` or unsolicited English jargon badges); include English terms only when explicitly requested by the learner, or for literal code/syntax tokens and exact terms the learner typed.
 
 ---
 
