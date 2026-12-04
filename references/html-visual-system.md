@@ -51,11 +51,11 @@ All visual formats (**`Blueprint SVG`**, **`Essay Flow`**, **`Split Lab`**) shar
 - **Ban Gen-2 Clichés:** Reflexive `#F4F1EA` warm-beige + serif + terracotta defaults.
 - **Ban External Dependencies:** Zero CDN/Google Fonts/`@import`/external `<script src>`/`<link href>` URLs.
 
-### Beginner-Friendly Visual & Control Simplicity (Mandatory)
-Learners open a teaching aid to *understand* an unfamiliar concept—never intimidate them with cold jargon on buttons or complex dashboards:
-1. **Plain-Language Intro & Analogy First:** Every HTML aid and SVG blueprint opens with a short, jargon-free explanation and everyday analogy *before* introducing terminology or interactive controls.
+### Beginner-Friendly Visual & Control Simplicity + Thorough Practitioner Substance (Mandatory)
+Learners open a teaching aid to truly understand a field or concept at **Competent Practitioner** depth—never intimidate them with cold jargon on buttons, *and* never starve them with a shallow 2-sentence toy card:
+1. **Plain-Language Intro & Analogy First:** Every HTML aid and SVG blueprint opens with a clear, jargon-free foundation and everyday analogy *before* introducing terminology or interactive controls.
 2. **Human Action First, Precision Term Second:** Every button, toggle switch, slider label, and diagram callout leads with **plain everyday human words** (e.g., `"Tell AI who will read this"`, `"Give 1 concrete example"`, `"Forbid guessing when info is missing"`), tucking the **High-Leverage Terminology** cleanly underneath as a secondary badge (`Context Anchor`, `Few-Shot`, `Fallback Guardrail`) so learners absorb the term naturally.
-3. **One Clear Interactive Focus in Stage 0–1:** Keep controls lean and direct—avoid stacking secondary stress sliders or multi-panel dashboards until Stage 2–3 or explicit learner request.
+3. **Lean Controls, Thorough Progressive Substance (Starter ≠ Length Ceiling):** Keep the **starter templates** lean to save input tokens, and keep UI controls clean and focused—**but write the generated teaching aid's prose, sections, and chapters thoroughly enough to genuinely teach the topic end-to-end** (progressive ladder inside the aid: ① Plain-language foundation & mental model → ② How the underlying system actually works → ③ Hands-on interactive controls → ④ Practitioner depth: boundary traps, failure modes, when the rule breaks, and system-level extensions → ⑤ Complete Brain-API lookup & reusable AI-steering recipes). Never mistake "short/thin copy" for "clean design."
 
 ### Domain-Native Interactivity (When Interactive HTML Fires)
 Starter templates are **lean visual foundations, NOT interactive ceilings**. Keep the surface calm and beginner-readable while building the true domain-native instrument:
