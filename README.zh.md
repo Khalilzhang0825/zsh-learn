@@ -41,14 +41,15 @@
 
 ---
 
-## 双形态 HTML 视觉系统（`Essay Flow` 与 `Split Lab`）
+## 双速视觉系统（`Blueprint SVG` + `Essay Flow` 与 `Split Lab`）
 
-教学主信道永远是对话（[ADR-0001](docs/adr/0001-dialogue-led-html-aids.md)）。只有当概念真正通过四项“非纯文本必要性门禁”（动态参数模拟、**AI Slop** 与 **High-Leverage Terminology** 交互改写、多步状态机图解、高密度可打印速查表）时，才按认知负荷形态路由生成离线单文件 **Interactive Teaching Aid（交互教学辅助）**（[ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md)）：
+教学主信道永远是对话（[ADR-0001](docs/adr/0001-dialogue-led-html-aids.md)），所有讲解与视觉控件一律坚持**「先白话破冰 + 日常类比 → 再贴专业术语标签」**。当纯文本不足以一眼看穿时，按 **双速视觉梯度** 共用同一套纸白浅色优先、WCAG AA（`>=4.6:1`）Okabe-Ito 视觉 Token 生成离线单文件（[ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md)）：
 
-- **`Essay Flow`**（[templates/aid-essay-flow.html](templates/aid-essay-flow.html)）— 660px 单栏叙事排布，零顶部装饰栏，宽屏（`>=1080px`）自动浮现页边注（sidenotes），内嵌可拖动模拟画布，适合心智模型推导。
-- **`Split Lab`**（[templates/aid-split-lab.html](templates/aid-split-lab.html)）— 宽屏（`>=960px`）采用左 42% 可点章节、右 58% 吸顶交互工作台（窄屏自动折叠为单栏），左右联动切换模拟器、改写工作台与速查表，告别来回滚屏。
+- **Speed 1 · `Concept Blueprint SVG`**（[templates/blueprint-anatomy.svg](templates/blueprint-anatomy.svg)）— 约 110–150 行轻量矢量解剖蓝图，一图把「白话动作 → 专业术语（Brain API）→ 控 AI 参数」全部映射清楚，可直接内嵌 Markdown、Obsidian 或 Notion，零切屏摩擦。
+- **Speed 2A · `Essay Flow` HTML**（[templates/aid-essay-flow.html](templates/aid-essay-flow.html)）— 660px 单栏叙事排布，零顶部装饰栏，宽屏（`>=1080px`）浮现页边注与内嵌可拖动模拟画布，适合因果与心智模型推导。
+- **Speed 2B · `Split Lab` HTML**（[templates/aid-split-lab.html](templates/aid-split-lab.html)）— 宽屏（`>=960px`）采用左 42% 白话开关/章节、右 58% 吸顶交互工作台（窄屏自动折叠为单栏），适合动手拨动术语杠杆看产出实时演变与打印速查表。
 
-两种形态共享同一套纸白浅色优先、WCAG AA（`>=4.6:1`）对比度达标、Okabe-Ito 色盲友好配色与拉丁优先中英混排 Token，内置 `@media print` 打印样式与防失焦滑块更新；明确拒绝第一代暗黑紫蓝渐变与第二代默认 `#F4F1EA` 暖米黄套路，禁止随系统自动暗色反相。同一概念迭代始终原地覆盖 `aids/<slug>.html`（不产生 `v2` 副本），并由 [scripts/check_html_aid.py](scripts/check_html_aid.py) 自动校验。
+三种形态共享拉丁优先中英混排字体栈、`@media print` 打印样式与防失焦滑块更新；明确拒绝第一代暗黑紫蓝渐变与第二代默认 `#F4F1EA` 暖米黄套路，禁止随系统自动暗色反相。同一概念迭代始终原地覆盖 `aids/<slug>.<svg|html>`（不产生 `v2` 副本），并由 [scripts/check_html_aid.py](scripts/check_html_aid.py) 自动校验。
 
 ---
 
@@ -174,7 +175,7 @@ cp zsh-learn/scripts/check_html_aid.py .agents/skills/zsh-learn/scripts/
 | [references/output-and-style.md](references/output-and-style.md) | 完整五段式与紧凑反馈 **Turn Rhythm**、纯正文预算、双语一致性与反 **AI Slop** 表达替换 |
 | [references/html-visual-system.md](references/html-visual-system.md) | 非纯文本必要性门禁、WCAG AA Token、**`Essay Flow`** 与 **`Split Lab`** 路由及原地更新规则 |
 | [templates/LEARN.md](templates/LEARN.md) · [templates/PLAYBOOK.md](templates/PLAYBOOK.md) | 单控制台 `LEARN.md` 模板与可迁移 Stage 3 `PLAYBOOK.md` 模板 |
-| [templates/aid-essay-flow.html](templates/aid-essay-flow.html) · [templates/aid-split-lab.html](templates/aid-split-lab.html) | 离线零依赖双形态 HTML 辅助模板 |
+| [templates/blueprint-anatomy.svg](templates/blueprint-anatomy.svg) · [templates/aid-essay-flow.html](templates/aid-essay-flow.html) · [templates/aid-split-lab.html](templates/aid-split-lab.html) | 离线零依赖概念解剖蓝图 SVG 与双形态交互 HTML 底座 |
 | [GLOSSARY.md](GLOSSARY.md) | 领域规范术语表与 `_Avoid_` 边界定义 |
 | [ADR-0001](docs/adr/0001-dialogue-led-html-aids.md) · [ADR-0002](docs/adr/0002-out-of-repo-lean-workspace.md) · [ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md) | 架构决策记录（对话主导 + 按需 HTML、仓库外工作区与沙箱回退、双形态视觉系统） |
 | [docs/research/global-learning-methods-report.md](docs/research/global-learning-methods-report.md) | 归档认知科学文献综述与四大 AI × 人类协作学习实践总报告 |

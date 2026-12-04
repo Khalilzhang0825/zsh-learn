@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
@@ -668,10 +669,56 @@ def check_html_text(html_text: str, label: str = "<memory>", layout: str = "auto
     }
 
 
+def check_svg_text(svg_text: str, label: str = "<memory>") -> Dict[str, object]:
+    """Run lightweight Seam 2 contract checks against a standalone Concept Blueprint SVG."""
+    failures: List[str] = []
+    try:
+        root = ET.fromstring(svg_text)
+    except ET.ParseError as exc:
+        return {"file": label, "layout": "svg-blueprint", "passed": False, "failures": [f"svg_xml: invalid XML ({exc})"]}
+
+    if not root.tag.lower().endswith("svg"):
+        failures.append("svg_xml: root element must be <svg>")
+    if not root.attrib.get("viewBox"):
+        failures.append("svg_layout: missing viewBox attribute on root <svg>")
+
+    # External URL check (allow standard W3C SVG/XLink namespace URIs only)
+    for m in re.finditer(r"""(?:href|xlink:href|src)\s*=\s*['"]([^'"]+)['"]""", svg_text, re.IGNORECASE):
+        val = m.group(1).strip()
+        if re.match(r"^(?:https?:|//)", val, re.IGNORECASE):
+            failures.append(f"external_urls: external reference '{val}' is disallowed in offline SVG")
+    for m in re.finditer(r"@import\s+(?:url\s*\(\s*)?['\"]?([^'\")\s]+)", svg_text, re.IGNORECASE):
+        if re.match(r"^(?:https?:|//)", m.group(1), re.IGNORECASE):
+            failures.append(f"external_urls: external @import '{m.group(1)}' is disallowed")
+
+    # SVG marker safety inside <defs>
+    failures.extend(check_svg_marker_safety(svg_text))
+
+    # Light-first paper-white & anti-AI-Slop checks
+    lower = svg_text.lower()
+    if "#ffffff" not in lower and "#fff" not in lower:
+        failures.append("tokens_and_print: SVG blueprint must use light-first paper-white (#ffffff) background")
+    if "#f4f1ea" in lower:
+        failures.append("anti_ai_slop: banned Gen-2 warm-beige cliché (#F4F1EA) detected")
+    if re.search(r"#6366f1|#7c3aed|#1e1b4b", lower):
+        failures.append("anti_ai_slop: banned Gen-1 dark purple-blue palette detected")
+    if re.search(r"prefers-color-scheme\s*:\s*dark", lower):
+        failures.append("anti_ai_slop: automatic prefers-color-scheme: dark inversion is disallowed")
+
+    return {
+        "file": label,
+        "layout": "svg-blueprint",
+        "passed": len(failures) == 0,
+        "failures": failures,
+    }
+
+
 def check_html_file(path: Path, layout: str = "auto") -> Dict[str, object]:
-    """Run all 7 Seam 2 contract checks against a single standalone HTML file."""
-    html_text = path.read_text(encoding="utf-8")
-    return check_html_text(html_text, label=str(path), layout=layout)
+    """Run Seam 2 contract checks against a standalone HTML aid or Concept Blueprint SVG."""
+    raw_text = path.read_text(encoding="utf-8")
+    if layout == "svg-blueprint" or (layout == "auto" and path.suffix.lower() == ".svg"):
+        return check_svg_text(raw_text, label=str(path))
+    return check_html_text(raw_text, label=str(path), layout=layout)
 
 
 def run_self_test(repo_root: Path) -> int:
@@ -862,6 +909,22 @@ def run_self_test(repo_root: Path) -> int:
     if not res_8c["passed"]:
         test_failures.append(f"regression-js-template-dom-id unexpectedly failed: {res_8c['failures']}")
 
+    # Positive starter SVG blueprint + negative SVG regression
+    svg_tpl = repo_root / "templates" / "blueprint-anatomy.svg"
+    checks_run += 1
+    if not svg_tpl.exists():
+        test_failures.append(f"positive SVG starter missing: {svg_tpl}")
+    else:
+        res_svg = check_html_file(svg_tpl, layout="auto")
+        if not res_svg["passed"] or res_svg["layout"] != "svg-blueprint":
+            test_failures.append(f"templates/blueprint-anatomy.svg failed: {res_svg}")
+
+    checks_run += 1
+    bad_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#F4F1EA" width="100" height="100"/></svg>'
+    res_bad_svg = check_svg_text(bad_svg, label="regression-svg-gen2-cliche")
+    if res_bad_svg["passed"]:
+        test_failures.append("regression-svg-gen2-cliche should have failed anti_ai_slop/tokens_and_print")
+
     if test_failures:
         print("SEAM 2 SELF-TEST FAILED:")
         for item in test_failures:
@@ -870,20 +933,20 @@ def run_self_test(repo_root: Path) -> int:
 
     print(
         f"SEAM 2 SELF-TEST PASSED ({checks_run}/{checks_run} checks green: "
-        f"{len(starter_templates)} starter templates + {len(expected_negatives)} negative fixtures + "
-        f"{checks_run - len(starter_templates) - len(expected_negatives)} regression checks)"
+        f"{len(starter_templates)} HTML starters + 1 SVG starter + {len(expected_negatives)} negative fixtures + "
+        f"{checks_run - len(starter_templates) - 1 - len(expected_negatives)} regression checks)"
     )
     return 0
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Seam 2 black-box contract checker for zsh-learn Interactive Teaching Aids"
+        description="Seam 2 black-box contract checker for zsh-learn visual aids (SVG blueprints & HTML aids)"
     )
-    parser.add_argument("file", nargs="?", type=Path, help="Path to standalone HTML teaching aid")
+    parser.add_argument("file", nargs="?", type=Path, help="Path to standalone HTML or SVG teaching aid")
     parser.add_argument(
         "--layout",
-        choices=["auto", "essay-flow", "split-lab"],
+        choices=["auto", "essay-flow", "split-lab", "svg-blueprint"],
         default="auto",
         help="Layout contract to verify (default: auto)",
     )

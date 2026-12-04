@@ -41,14 +41,15 @@ Every conversational turn follows **Turn Rhythm** (Full 5-Part for teaching micr
 
 ---
 
-## Dual-Layout HTML Visual System (`Essay Flow` & `Split Lab`)
+## Two-Speed Visual System (`Blueprint SVG` + `Essay Flow` & `Split Lab`)
 
-Dialogue carries the primary teaching load ([ADR-0001](docs/adr/0001-dialogue-led-html-aids.md)). An offline, single-file **Interactive Teaching Aid** is generated *only* when a concept clears the 4-trigger Non-Prose Necessity Gate (dynamic parameter simulation, interactive **AI Slop** vs. **High-Leverage Terminology** workbench, visual state machine, or dense printable lookup sheet) and is routed by cognitive shape ([ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md)):
+Dialogue carries the primary teaching load ([ADR-0001](docs/adr/0001-dialogue-led-html-aids.md)). Every explanation and visual aid enforces **Plain-Language First → Term Second** (starting with everyday intuition and analogy before naming specialist terms). When static prose falls short, `zsh-learn` routes along a **Two-Speed Visual Ladder** over one unified paper-white, WCAG AA (`>=4.6:1`) Okabe-Ito token system ([ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md)):
 
-- **`Essay Flow`** ([templates/aid-essay-flow.html](templates/aid-essay-flow.html)) — 660px single-column narrative, zero top-bar chrome, floating margin sidenotes on wide screens (`>=1080px`), and inline playable simulations when step-by-step mental-model prose carries the load.
-- **`Split Lab`** ([templates/aid-split-lab.html](templates/aid-split-lab.html)) — Sticky 42%/58% two-pane workbench (`>=960px`, collapsing cleanly below) linking left-pane chapters to right-pane simulator, prompt-rewrite bench, and printable lookup tabs with zero scroll-back.
+- **Speed 1 · `Concept Blueprint SVG`** ([templates/blueprint-anatomy.svg](templates/blueprint-anatomy.svg)) — ~110–150 line standalone vector diagram mapping plain-language steps to **High-Leverage Terminology** and AI-steering phrases; embeds cleanly in Markdown, Notion, or Obsidian with zero browser friction.
+- **Speed 2A · `Essay Flow` HTML** ([templates/aid-essay-flow.html](templates/aid-essay-flow.html)) — 660px single-column narrative, zero top-bar chrome, floating margin sidenotes (`>=1080px`), and inline playable simulations for causal mental models.
+- **Speed 2B · `Split Lab` HTML** ([templates/aid-split-lab.html](templates/aid-split-lab.html)) — Sticky 42%/58% two-pane workbench (`>=960px`, collapsing cleanly below) with plain-language switches, live prompt rewrites, and printable lookup sheets.
 
-Both layouts share one paper-white, light-first WCAG AA (`>=4.6:1`) design token contract with Okabe-Ito colorblind-safe accents, crisp Latin-first bilingual typography, `@media print` styling, non-destructive range sliders, and explicit bans on both Gen-1 dark-purple gradients and Gen-2 reflexive `#F4F1EA` warm-beige clichés. Iterative edits update `aids/<slug>.html` in place (zero `v2` duplicates) and pass automated verification via [scripts/check_html_aid.py](scripts/check_html_aid.py).
+All three formats share crisp Latin-first bilingual typography, `@media print` styling, non-destructive range sliders, and explicit bans on both Gen-1 dark-purple gradients and Gen-2 `#F4F1EA` warm-beige clichés. Iterative edits update `aids/<slug>.<svg|html>` in place (zero `v2` duplicates) and pass automated verification via [scripts/check_html_aid.py](scripts/check_html_aid.py).
 
 ---
 
@@ -174,7 +175,7 @@ cp zsh-learn/scripts/check_html_aid.py .agents/skills/zsh-learn/scripts/
 | [references/output-and-style.md](references/output-and-style.md) | Full 5-Part & Compact **Turn Rhythm**, prose-only budgets, language parity, and anti-**AI Slop** replacements |
 | [references/html-visual-system.md](references/html-visual-system.md) | Non-Prose Necessity Gate, WCAG AA tokens, **`Essay Flow`** vs. **`Split Lab`** router, and in-place persistence |
 | [templates/LEARN.md](templates/LEARN.md) · [templates/PLAYBOOK.md](templates/PLAYBOOK.md) | Single-console workspace schema and portable Stage 3 craft playbook starter |
-| [templates/aid-essay-flow.html](templates/aid-essay-flow.html) · [templates/aid-split-lab.html](templates/aid-split-lab.html) | Offline zero-dependency HTML aid starter templates |
+| [templates/blueprint-anatomy.svg](templates/blueprint-anatomy.svg) · [templates/aid-essay-flow.html](templates/aid-essay-flow.html) · [templates/aid-split-lab.html](templates/aid-split-lab.html) | Offline zero-dependency Concept Blueprint SVG and dual-layout HTML aid starter foundations |
 | [GLOSSARY.md](GLOSSARY.md) | Canonical domain terminology and `_Avoid_` vocabulary boundaries |
 | [ADR-0001](docs/adr/0001-dialogue-led-html-aids.md) · [ADR-0002](docs/adr/0002-out-of-repo-lean-workspace.md) · [ADR-0003](docs/adr/0003-dual-layout-html-visual-system.md) | Architecture Decision Records for dialogue-led HTML aids, out-of-repo workspaces, and dual-layout visuals |
 | [docs/research/global-learning-methods-report.md](docs/research/global-learning-methods-report.md) | Archived cognitive science synthesis and 4-source AI × Human learning analysis |
