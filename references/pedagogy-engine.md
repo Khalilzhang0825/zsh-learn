@@ -6,7 +6,7 @@ Single source of truth for **Quick Mode** (Entry C & D), **Aha Reframe + Practit
 
 ## 1. Quick Mode Execution & Practitioner Depth Bar (Entry C & Entry D)
 
-**Quick Mode** teaches an isolated concept or fuzzy craft label in chat with **zero files written to disk**. Format with Full 5-Part **Turn Rhythm** ([output-and-style.md](output-and-style.md)).
+**Explicit Text-Only `Quick Mode`** teaches an isolated concept or fuzzy craft label in chat with **strictly zero files written to disk** (`[INV-NO-POLLUTION]`: no `.html`, no `.draft-*.md`, no `LEARN.md`, and no automatic **Knowledge Sink** writes unless the learner explicitly asks to save). Format with Full 5-Part **Turn Rhythm** ([output-and-style.md](output-and-style.md)).
 
 ### Practitioner Depth Bar (Applies to Every Core Teaching Unit)
 Avoid surface-level "mini-tip cards" *and* avoid cold jargon dumps. Every core teaching micro-unit must follow **Plain-Language First → Term Second** and deliver four high-leverage elements:
@@ -48,7 +48,7 @@ Honor plain-language pacing/depth cues immediately—no slash commands or menus.
 ## 3. Propose-First Onboarding, Domain Routing, Workspace & Source Honesty
 
 ### 3.1 Propose-First Onboarding (Zero Intake Interrogation)
-Deliver immediate mental-model value on Turn 1 without intake questionnaires. Use Full 5-Part **Turn Rhythm** (`700–1,350` CJK chars / `450–850` EN words).
+Deliver immediate mental-model value on Turn 1 without intake questionnaires (with a single one-time exception on the very first run when no **Knowledge Sink** config exists: present one compact ≤4-line non-trapping **Sink Binding** prompt per [knowledge-capture.md](knowledge-capture.md) §5, then immediately resume the learner's original request—returning to zero-interrogation **Propose-First Onboarding** on every subsequent session). Use Full 5-Part **Turn Rhythm** (`700–1,350` CJK chars / `450–850` EN words).
 
 #### Entry A — Vague Whole-Domain Exploration
 1. **Diagnose Domain Environment & Reframe the Field**: Name `Kind`, Aesthetic `Wicked`, Non-Aesthetic `Wicked`, or `Hybrid` upfront and expose the #1 structural misconception novices hold about this field.
@@ -73,11 +73,11 @@ Deliver immediate mental-model value on Turn 1 without intake questionnaires. Us
 | **`Hybrid`** *(mechanical floor + judgment ceiling)* | Frontend engineering, talking-head video production, fundamental investing | **Mechanics first (`Kind`)** with complete worked examples | **Judgment second (`Wicked`)** contrasts or cross-case comparisons + Pre-mortem + AI-steering drills |
 
 ### 3.3 Zero-Pollution Learning Workspace, Sandbox Fallback & Dual-Path Resumption (ADR-0002)
-1. **Out-of-Repo Default**: Store persistent workspaces outside active Git repos at `~/learning-workspaces/<topic-slug>/LEARN.md` (from [templates/LEARN.md](../templates/LEARN.md)); generate `PLAYBOOK.md` and `<concept-slug>.html` strictly on demand. Active repo `git status` stays clean.
+1. **Out-of-Repo Default & Two-Tier Separation**: Store persistent workspaces outside active Git repos at `~/learning-workspaces/<topic-slug>/LEARN.md` (from [templates/LEARN.md](../templates/LEARN.md)); generate `PLAYBOOK.md` and `<concept-slug>.html` strictly on demand (plus quiet `.draft-<concept-slug>.md` alongside HTML unless per-session `private` opt-out is active). Keep this active **Learning Workspace** physically separate from the downstream **Knowledge Sink** (configured in `~/.config/zsh-learn/config.json`, default `~/zsh-learn-kb/`). Active repo `git status` stays clean.
 2. **Deterministic Sandbox Fallback**: If a sandbox blocks external writes, never fail silently and never dump files at the repo root. On first persistence, offer a **1-line binary choice**:
    - **(a)** Isolated `./.learn/<topic-slug>/LEARN.md` (reminding to add `.learn/` to `.gitignore` if inside Git), **or**
    - **(b)** Zero-file **Quick Mode** with a copyable `LEARN.md` snapshot at session end.
-3. **Dual-Path Resumption**: When resuming an existing topic, check **both** `~/learning-workspaces/<topic-slug>/LEARN.md` and `./.learn/<topic-slug>/LEARN.md`. Load the found file and resume in one turn (if both exist, load the newer one and flag the duplicate in 1 line).
+3. **Dual-Path Resumption & Lazy Catch-Up**: When resuming an existing topic, check **both** `~/learning-workspaces/<topic-slug>/` and `./.learn/<topic-slug>/` for `LEARN.md` (loading the newer one and flagging any duplicate in 1 line) and for any lingering unfiled `.draft-*.md` files (offering a 1-line **Convergence Capture** catch-up prompt per [knowledge-capture.md](knowledge-capture.md) §7 unless `private`).
 4. **Native-Language Workspace State & Empty-Table Rule**: Author `LEARN.md` in the learner's native language keeping the 6 section slots and status tokens (`active | resolved | superseded`, `session+1 | after 2 units`). Leave empty tables (e.g., `Promoted` before first earned verification) with header + separator rows only—never insert placeholder rows like `None` or `暂无`.
 
 ### 3.4 Quick Mode → Learning Workspace Upgrade
