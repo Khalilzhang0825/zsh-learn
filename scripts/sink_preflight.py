@@ -533,6 +533,18 @@ def _compute_feishu_visibility(
             if s.get("space_id") == configured_space_id:
                 target_space = s
                 break
+        if target_space is None:
+            return (
+                configured_space_id,
+                "unknown",
+                public_spaces,
+                True,
+                [
+                    f"Configured Feishu space_id '{configured_space_id}' was not found in accessible spaces "
+                    "and its open_sharing visibility is unknown; treat as potentially public and verify target "
+                    "space access before any write ([INV-NO-PUBLIC-LEAK])."
+                ],
+            )
     elif len(all_spaces) == 1:
         target_space = all_spaces[0]
 
@@ -646,12 +658,18 @@ def inspect_feishu_sink(
     """On-demand read-only Feishu sink inspection via lark-cli --as user."""
     resolved_bin = shutil.which(lark_bin)
     feishu_cfg = cfg_data.get("feishu") if isinstance(cfg_data.get("feishu"), dict) else {}
-    configured_space_id = (
-        str(feishu_cfg.get("space_id")).strip()
-        if isinstance(feishu_cfg.get("space_id"), str) and feishu_cfg.get("space_id").strip()
-        else None
-    )
+    raw_space_id = feishu_cfg.get("space_id")
+    if raw_space_id is None or (isinstance(raw_space_id, str) and not raw_space_id.strip()):
+        raw_space_id = cfg_data.get("space_id")
+    if isinstance(raw_space_id, str) and raw_space_id.strip():
+        configured_space_id: Optional[str] = raw_space_id.strip()
+    elif isinstance(raw_space_id, int) and not isinstance(raw_space_id, bool):
+        configured_space_id = str(raw_space_id)
+    else:
+        configured_space_id = None
     kb_spec_raw = feishu_cfg.get("kb_spec_path")
+    if not (isinstance(kb_spec_raw, str) and kb_spec_raw.strip()):
+        kb_spec_raw = cfg_data.get("kb_spec_path")
     kb_spec_exists: Optional[bool] = None
     if isinstance(kb_spec_raw, str) and kb_spec_raw.strip():
         try:
@@ -1089,32 +1107,34 @@ def run_self_test() -> int:
             str(res_l_file),
         )
 
-        # 3d: Non-writable local directory & non-writable parent -> local_not_writable
-        ro_dir = root / "readonly-kb"
-        ro_dir.mkdir()
-        try:
-            ro_dir.chmod(0o555)
-            res_l_ro = run_preflight(sink="local-markdown", local_path=ro_dir, cwd=empty_proj, global_config_path=missing_global)
-            check(
-                "3d: non-writable local-markdown dir returns local_not_writable",
-                res_l_ro["ok"] is False and res_l_ro["status"] == "local_not_writable",
-                str(res_l_ro),
-            )
-            res_l_ro_child = run_preflight(
-                sink="local-markdown",
-                local_path=ro_dir / "nested-new-kb",
-                cwd=empty_proj,
-                global_config_path=missing_global,
-            )
-            check(
-                "3h: missing local-markdown dir under read-only parent returns local_not_writable",
-                res_l_ro_child["ok"] is False
-                and res_l_ro_child["status"] == "local_not_writable"
-                and res_l_ro_child["local"]["parent_writable"] is False,
-                str(res_l_ro_child),
-            )
-        finally:
-            ro_dir.chmod(0o755)
+        # 3d: Non-writable local directory & non-writable parent -> local_not_writable (skip when running as UID 0)
+        is_root_uid = hasattr(os, "geteuid") and os.geteuid() == 0
+        if not is_root_uid:
+            ro_dir = root / "readonly-kb"
+            ro_dir.mkdir()
+            try:
+                ro_dir.chmod(0o555)
+                res_l_ro = run_preflight(sink="local-markdown", local_path=ro_dir, cwd=empty_proj, global_config_path=missing_global)
+                check(
+                    "3d: non-writable local-markdown dir returns local_not_writable",
+                    res_l_ro["ok"] is False and res_l_ro["status"] == "local_not_writable",
+                    str(res_l_ro),
+                )
+                res_l_ro_child = run_preflight(
+                    sink="local-markdown",
+                    local_path=ro_dir / "nested-new-kb",
+                    cwd=empty_proj,
+                    global_config_path=missing_global,
+                )
+                check(
+                    "3h: missing local-markdown dir under read-only parent returns local_not_writable",
+                    res_l_ro_child["ok"] is False
+                    and res_l_ro_child["status"] == "local_not_writable"
+                    and res_l_ro_child["local"]["parent_writable"] is False,
+                    str(res_l_ro_child),
+                )
+            finally:
+                ro_dir.chmod(0o755)
 
         # 3e: Obsidian vault readiness (.obsidian present vs absent vs missing vault)
         obs_vault = root / "obsidian-vault"
@@ -1186,11 +1206,28 @@ def run_self_test() -> int:
         )
 
         # Slice 4: CLI JSON contract, exit codes, and extensible Feishu hook
-        # 4a: CLI --json exits 0 and outputs valid JSON on ready local sink
+        # 4a: CLI --json exits 0 and outputs valid JSON on ready local sink (isolated from host ~/.config)
+        cli_local_cfg = root / "cli-local-clean.json"
+        cli_local_cfg.write_text(
+            json.dumps({"sink": "local-markdown", "local_path": str(kb_dir)}),
+            encoding="utf-8",
+        )
         buf = io.StringIO()
         try:
             with redirect_stdout(buf):
-                rc = main(["--sink", "local-markdown", "--local-path", str(kb_dir), "--cwd", str(empty_proj), "--json"])
+                rc = main(
+                    [
+                        "--sink",
+                        "local-markdown",
+                        "--config",
+                        str(cli_local_cfg),
+                        "--local-path",
+                        str(kb_dir),
+                        "--cwd",
+                        str(empty_proj),
+                        "--json",
+                    ]
+                )
             cli_payload = json.loads(buf.getvalue())
         except (SystemExit, json.JSONDecodeError) as exc:
             rc = -1
@@ -1437,6 +1474,60 @@ sys.exit(1)
             "5b(3): zero spaces and unavailable my_library returns ok=False (no_spaces)",
             res_f_empty["ok"] is False and res_f_empty["status"] == "no_spaces",
             str(res_f_empty),
+        )
+
+        # 5b(4): Configured space_id not found in accessible spaces MUST report unknown visibility + warning ([INV-NO-PUBLIC-LEAK])
+        feishu_unmatched_cfg = root / "feishu-unmatched-space.json"
+        feishu_unmatched_cfg.write_text(
+            json.dumps({"sink": "feishu", "feishu": {"space_id": "79990001111"}}),
+            encoding="utf-8",
+        )
+        res_f_unmatched = run_preflight(
+            sink="feishu",
+            config_path=feishu_unmatched_cfg,
+            lark_bin=str(mock_mylib_only),
+            cwd=empty_proj,
+        )
+        check(
+            "5b(4): unmatched configured space_id returns open_sharing=unknown with visibility_warning=True",
+            res_f_unmatched["ok"] is True
+            and res_f_unmatched["status"] == "ready"
+            and res_f_unmatched["feishu"]["target_space_id"] == "79990001111"
+            and res_f_unmatched["feishu"]["open_sharing"] == "unknown"
+            and res_f_unmatched["feishu"]["visibility_warning"] is True
+            and any("79990001111" in w and "unknown" in w.lower() for w in res_f_unmatched["warnings"]),
+            str(res_f_unmatched),
+        )
+
+        # 5b(5): Flat top-level integer space_id and kb_spec_path keys are supported
+        kb_spec_file = root / "kb-spec.md"
+        kb_spec_file.write_text("# KB Spec\n", encoding="utf-8")
+        feishu_flat_cfg = root / "feishu-flat.json"
+        feishu_flat_cfg.write_text(
+            json.dumps(
+                {
+                    "sink": "feishu",
+                    "space_id": 79999999999,
+                    "kb_spec_path": str(kb_spec_file),
+                }
+            ),
+            encoding="utf-8",
+        )
+        res_f_flat = run_preflight(
+            sink="feishu",
+            config_path=feishu_flat_cfg,
+            lark_bin=str(mock_ready),
+            cwd=empty_proj,
+        )
+        check(
+            "5b(5): flat top-level integer space_id and kb_spec_path match closed target space & kb_spec_exists",
+            res_f_flat["ok"] is True
+            and res_f_flat["status"] == "ready"
+            and res_f_flat["feishu"]["target_space_id"] == "79999999999"
+            and res_f_flat["feishu"]["open_sharing"] == "closed"
+            and res_f_flat["feishu"]["visibility_warning"] is False
+            and res_f_flat["feishu"]["kb_spec_exists"] is True,
+            str(res_f_flat),
         )
 
         # 5c: auth_expired (even when exit 0 and code == 0, ok: false MUST fail with auth_expired)

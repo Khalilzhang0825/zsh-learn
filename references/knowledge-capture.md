@@ -68,7 +68,7 @@ Author headings and body strictly in the learner's native language (matching `re
 
 ### 1.4 Playbook Asset Structure (`asset_type: playbook`)
 
-A finalized Stage 3 `PLAYBOOK.md` flows through the exact same **Sink Adapter** pipeline as `concept` assets. Wrap its finalized body in the canonical YAML frontmatter (`asset_type: playbook`) and preserve its confirmed sections:
+A finalized Stage 3 `PLAYBOOK.md` flows through the exact same **Sink Adapter** pipeline as `concept` assets. Wrap its finalized body in the canonical YAML frontmatter (`asset_type: playbook`), omit `PLAYBOOK.md`'s empty `§4 Pending *inferred* Rules` scratchpad section when filing, and preserve its confirmed sections:
 
 1. **`## 1. Context & Graduation Artifact` / `## 1. 背景与毕业产物`** — Audited/shipped artifact, AI-collaboration reuse scope, and promoted terms carried forward.
 2. **`## 2. Confirmed Craft Rules` / `## 2. 已确认工艺规则`** — Class-level rules with measurable bounds, learner-confirmed Verified Why, deterministic Red-Flag checks, and precision AI-steering recipes.
