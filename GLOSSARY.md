@@ -13,11 +13,31 @@ The feedback structure of the target domain — Kind (stable rules, fast unambig
 _Avoid_: 学科分类, 行业标签
 
 **Learning Workspace**:
-An isolated local directory (defaulting outside the user's active project repository under `~/learning-workspaces/<topic-slug>/`) for a single domain a learner is studying, containing a single `LEARN.md` console plus on-demand `PLAYBOOK.md` and `aids/`.
+An isolated local directory (defaulting outside the user's active project repository under `~/learning-workspaces/<topic-slug>/`) for a single domain a learner is studying, containing interactive single-file HTML learning pages (`<concept-slug>.html`), a single `LEARN.md` console, and on-demand `PLAYBOOK.md`.
 _Avoid_: 笔记本, 知识库, 聊天记录, 仓库内学习文件夹
 
+**Knowledge Sink**:
+The configured long-term destination (an external knowledge base such as Feishu Wiki or Obsidian, or a local Markdown fallback directory physically separate from the Learning Workspace) where reusable knowledge distilled from learning sessions is filed and organized.
+_Avoid_: 学习目录, 聊天归档, 同步插件
+
+**Knowledge Asset**:
+A platform-neutral, high-density Markdown record distilled from a completed learning unit or Stage 3 graduation (core mental model, boundary traps, decision criteria, High-Leverage Terminology, AI-steering phrases, and an optional local source reference that is omitted on cloud sinks) designed for long-term human lookup and AI context reuse.
+_Avoid_: 笔记副本, HTML 导出, 聊天摘要
+
+**Sink Adapter**:
+A pluggable connector that files a canonical Knowledge Asset into a specific Knowledge Sink through a uniform, non-destructive, structure-aware lifecycle: inspect structure, route or merge in place without overwriting human edits, write safely, and optionally update index links.
+_Avoid_: 同步脚本, 平台 SDK
+
+**Sink Binding**:
+The one-time first-run choice (presented before the first lesson when no Knowledge Sink is configured, then seamlessly resuming the learner's original request—or silently defaulting to local Markdown if ignored) that persists the learner's sink selection outside active project repositories, with on-demand rebinding and per-session privacy opt-out.
+_Avoid_: 初始化向导, 账号登录, 权限配置
+
+**Convergence Capture**:
+Proactive, memory-system-style distillation initiated when a learning session reaches convergence (wrap-up cue, resolved follow-up Q&A, graduation, explicit save request, or cross-session lazy catch-up of unfiled drafts), executing directly on safe local sinks and behind a visibility-aware confirmation preview on remote sinks, while keeping Explicit Text-Only Quick Mode zero-write unless explicitly requested.
+_Avoid_: 手动导出, 定时同步
+
 **Quick Mode**:
-A zero-file, single-session flow used when a learner only wants to grasp one isolated concept quickly without creating a Learning Workspace.
+A zero-file, text-only conversational flow used when a learner explicitly asks for a brief in-chat answer, triggers a quick Circuit Breaker check, or chooses text-only sandbox mode—writing zero HTML pages, zero drafts, and zero automatic Knowledge Sink files unless explicitly asked to save.
 _Avoid_: 简易版, 浅层模式
 
 **High-Leverage Terminology**:
@@ -29,7 +49,7 @@ Statistical-average, generic AI output produced when vague adjectives leave crit
 _Avoid_: AI味模板, 低质输出, 敷衍回答
 
 **Interactive Teaching Aid**:
-A zero-dependency, single-file HTML artifact used strictly for mechanisms, contrasts, or reference lookups that static prose cannot effectively convey. Routed to either Essay Flow or Split Lab based on cognitive shape.
+A zero-dependency, single-file offline HTML learning page (opening with an inline Overview SVG followed by plain-language foundation, hands-on interactive workbench, practitioner boundary traps, and native terminology table) routed to either Essay Flow or Split Lab based on cognitive shape.
 _Avoid_: 网页课件, Bento 卡片, PPT
 
 **Essay Flow**:
@@ -41,7 +61,7 @@ The sticky two-pane Interactive Teaching Aid layout (42% clickable guide on the 
 _Avoid_: 仪表盘, 后台分栏
 
 **Propose-First Onboarding**:
-A zero-interrogation cold start where the teacher delivers a domain map, default practice scenarios, and one immediate anchor concept on the first turn instead of asking a questionnaire.
+A zero-interrogation cold start where the teacher delivers a domain map, default practice scenarios, and one immediate anchor concept on the first turn instead of asking a questionnaire — with a single one-time exception on the very first run when no Knowledge Sink is bound yet, asking once whether to connect a personal knowledge base or fall back to local Markdown.
 _Avoid_: 引导问卷, 需求调研, 多轮摸底
 
 **Observable Competency Gate**:
