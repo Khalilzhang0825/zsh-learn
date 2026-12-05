@@ -59,7 +59,7 @@
 确保随时随地发起学习既不污染 `git status`，也不会在受限沙箱里卡死（[ADR-0002](docs/adr/0002-out-of-repo-lean-workspace.md)）：
 
 - **Quick Mode（快速模式，Entry C / Entry D）**：**零文件写入**。连续深入追问 2–3 轮后，给出一行升级为持久 **Learning Workspace（学习工作区）** 的选项；若快速模式中确需生成独立 HTML 辅助，先用一行征求确认并询问保存路径。
-- **仓库外默认工作区**：持久学习状态默认存放在当前仓库之外的 `~/learning-workspaces/<topic-slug>/`，全部进度收束在一份可读的 `LEARN.md` 控制台内（目标与领域环境、子模块阶段、`Promoted` 与 `In-Flight Candidates`、错误模型复检队列、HTML 辅助索引与一手信源），`PLAYBOOK.md` 与 `aids/<slug>.html` 按需生成。
+- **仓库外默认工作区**：持久学习状态默认存放在当前仓库之外的 `~/learning-workspaces/<topic-slug>/`，全部进度收束在一份可读的 `LEARN.md` 控制台内（目标与领域环境、子模块阶段、`Promoted` 与 `In-Flight Candidates`、错误模型复检队列、HTML 辅助索引与一手信源），`PLAYBOOK.md` 与 `<concept-slug>.html` 按需生成。
 - **确定性沙箱回退**：在禁止越界写入的受限环境（如 Codex `workspace-write` 或受限 IDE 工具）中，绝不静默失败，也绝不往仓库根目录倾倒文件；首次持久化时提供一行二选一：
   - `(a)` 写入隔离目录 `./.learn/<topic-slug>/`（并提醒将 `.learn/` 加入 `.gitignore`），或
   - `(b)` 保持零文件 **Quick Mode**，会话结束时输出可直接复制保存的 `LEARN.md` 快照。
