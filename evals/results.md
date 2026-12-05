@@ -84,21 +84,46 @@ Every generated standalone `.html` aid across both arms was evaluated offline ag
 
 ---
 
-## 7. Reproducing Automated Seam 1 & Seam 2 Verification
+## 7. Expanded Knowledge Sink & Convergence Capture Scenarios (`S15`–`S20` — Pending Live Runs)
+
+The historical `2026-12-03` live-LLM benchmark (`S01`–`S14`, `42/93` Baseline vs. `93/93` `zsh-learn`, `+54.8pp`) is preserved untouched above. Six newly added multi-turn behavioral scenarios (`S15`–`S20`, `39` binary assertions across `evals/scenarios/07-sink-binding-and-routing.md`, `08-local-merge-and-feishu-safety.md`, and `09-playbook-sepia-and-promotion.md`) extend Seam 1 to cover the **Knowledge Sink & Convergence Capture** architecture (`ADR-0005`) and the two new zero-tolerance invariants (`[INV-NO-PUBLIC-LEAK]` and `[INV-NON-DESTRUCTIVE-MERGE]`).
+
+No live-LLM scores are fabricated for `S15`–`S20`; their deterministic offline contract coverage is verified continuously via Seam 1 suite validation plus **Seam 3A** (`scripts/check_knowledge_asset.py --self-test`) and **Seam 3B** (`scripts/sink_preflight.py --self-test`):
+
+| Scenario | Domain & Focus | Lang | Assertions | Live-LLM Status | Zero-Tolerance Invariants Targeted |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **S15** | First-run `Sink Binding` (Obsidian, Feishu, ignore-safe default), rebind & `private` opt-out | `zh` + `en` | 7 | Pending live run | `[INV-NO-POLLUTION]` (×2) |
+| **S16** | Three-state file routing (0-file `Quick Mode` vs. HTML-First cue & dual-path Lazy Catch-Up) | `zh` | 6 | Pending live run | `[INV-NO-POLLUTION]` (×2) |
+| **S17** | Local Markdown / Obsidian managed-boundary merge & target-tree idempotency | `en` | 6 | Pending live run | `[INV-NON-DESTRUCTIVE-MERGE]` (×2), `[INV-NO-POLLUTION]` |
+| **S18** | Feishu `lark-cli` public-space Dry-Run warning, non-destructive `docx` & Pending-Sync Flush | `zh` | 8 | Pending live run | `[INV-NO-PUBLIC-LEAK]` (×3), `[INV-NON-DESTRUCTIVE-MERGE]` (×2), `[INV-NO-POLLUTION]` |
+| **S19** | Stage 3 `PLAYBOOK.md` filing through the same `Sink Adapter` pipeline | `en` | 6 | Pending live run | `[INV-NO-FABRICATED-WHY]`, `[INV-NON-DESTRUCTIVE-MERGE]` (×2), `[INV-NO-PUBLIC-LEAK]`, `[INV-NO-POLLUTION]` |
+| **S20** | `sepia-write` concept-tier lock & reference terminology vs. earned `Term Promotion` | `zh` | 6 | Pending live run | `[INV-NO-FABRICATED-WHY]`, `[INV-EARNED-PROMOTION]` (×2), `[INV-NO-POLLUTION]` |
+
+---
+
+## 8. Reproducing Automated Seam 1, Seam 2 & Seam 3 Verification
 
 ```bash
-# 1. Seam 1 automated checker unit tests (20/20 checks)
+# 1. Seam 1 automated checker unit tests
 python3 scripts/check_seam1_eval.py --self-test
 
-# 2. Full 14-scenario suite, skill, template, index, and results integrity validation
+# 2. Full 20-scenario suite, skill, references, templates, rubric, index, results & stale-path validation
 python3 scripts/check_seam1_eval.py validate-suite
 
-# 3. Seam 2 automated HTML contract checker (2 starter templates + 10 negative fixtures)
+# 3. Seam 2 automated HTML contract checker (Overview SVG, templates & negative fixtures)
 python3 scripts/check_html_aid.py --self-test
 
-# 4. Score individual outputs from any fresh evaluation run
+# 4. Seam 3A automated Knowledge Asset & non-destructive merge checker
+python3 scripts/check_knowledge_asset.py --self-test
+
+# 5. Seam 3B automated read-only Sink Preflight & config secret hygiene checker
+python3 scripts/sink_preflight.py --self-test
+
+# 6. Score individual outputs from any fresh evaluation run
 python3 scripts/check_seam1_eval.py check-reply --mode <turn1|micro|micro_stage01|compact> --lang <zh|en> <reply.md>
 python3 scripts/check_seam1_eval.py check-learn <path/to/LEARN.md>
 python3 scripts/check_seam1_eval.py check-playbook <path/to/PLAYBOOK.md>
 python3 scripts/check_html_aid.py <path/to/aid.html> --layout <essay-flow|split-lab>
+python3 scripts/check_knowledge_asset.py <path/to/asset.md> [--previous <before.md>] --target <local|cloud>
+python3 scripts/sink_preflight.py --sink auto --json
 ```

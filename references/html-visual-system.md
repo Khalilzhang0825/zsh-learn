@@ -6,7 +6,7 @@ Single source of truth for `zsh-learn`'s **HTML-First Unified Learning Page** ar
 
 ## 1. HTML-First Unified Page Architecture (One Complete File)
 
-When a learner invokes `zsh-learn` to learn any concept, term, bottleneck, or domain, generate **one complete, offline, zero-dependency HTML learning page** and return **only the clickable file link in chat (zero redundant chat lecture)**.
+When a learner invokes `zsh-learn` to learn any concept, term, bottleneck, or domain, generate **one complete, offline, zero-dependency HTML learning page** and return **only the clickable file link with at most a 1-line click hint and 1-line capture cue (`2–3` lines max; zero redundant chat lecture)**.
 
 Every unified learning page combines **five cohesive layers in one file**:
 1. **Top Inline Overview `<svg>` (`data-role="overview-svg"`):** A crisp, paper-white bird's-eye visual map right at the top of the page so the learner grasps the big picture in 5 seconds before diving into details.
@@ -80,7 +80,7 @@ Before returning the clickable HTML link to the learner, verify all invariants:
 
 ## 6. Zero-Pollution Persistence & Minimal Chat Delivery
 
-1. **Out-of-Repo Default Path:** Save directly to `~/learning-workspaces/<topic-slug>/<concept-slug>.html` (never inside an active Git repo root).
-2. **Sandbox Fallback:** If external writes to `~/` are blocked by a harness sandbox, offer a **1-line binary choice**: `(a)` save to isolated `./.learn/<topic-slug>/<concept-slug>.html` (reminding to add `.learn/` to `.gitignore`), or `(b)` stay text-only in chat.
+1. **Out-of-Repo Default Path & Quiet Draft:** Save directly to `~/learning-workspaces/<topic-slug>/<concept-slug>.html` (never inside an active Git repo root) and maintain a quiet `.draft-<concept-slug>.md` alongside it for **Convergence Capture** / Lazy Catch-Up (suppressed whenever per-session `private` opt-out is active; deleted once filed to the **Knowledge Sink**).
+2. **Sandbox Fallback:** If external writes to `~/` are blocked by a harness sandbox, offer a **1-line binary choice**: `(a)` save to isolated `./.learn/<topic-slug>/<concept-slug>.html` (reminding to add `.learn/` to `.gitignore`), or `(b)` stay in zero-file text-only **Quick Mode**.
 3. **In-Place Updates:** When the learner requests refinements, added chapters, or new examples for the same concept, overwrite the exact same `<concept-slug>.html` file in place (zero `-v2` / `-final` duplicates). If a `LEARN.md` workspace exists, sync Section 5 (Aids Index).
-4. **Minimal Chat Output:** Once `check_html_aid.py` exits `0` (`PASS`), return **only the clickable local file link** (plus at most 1 short pointer line—zero redundant Markdown lecture in chat).
+4. **Minimal Chat Output (2–3 Lines Max):** Once `check_html_aid.py` exits `0` (`PASS`), return only the clickable local file link, at most 1 short click-hint line, and a 1-line capture cue (omitted in `private` mode)—zero redundant Markdown lecture in chat.

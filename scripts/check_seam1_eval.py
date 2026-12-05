@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -503,6 +504,48 @@ def check_playbook(text: str) -> Dict[str, object]:
     }
 
 
+STALE_AIDS_PATH_RE = re.compile(r"\baids/")
+ACTIVE_DOC_SUFFIXES = {".md", ".html", ".svg"}
+ACTIVE_ROOT_DOCS = ("SKILL.md", "README.md", "README.zh.md", "GLOSSARY.md")
+ACTIVE_DOC_DIRS = ("references", "templates", "evals", "docs")
+
+BASELINE_SCENARIO_COUNT = 14
+SUITE_SCENARIO_COUNT = 20
+BASELINE_SCENARIO_IDS = [f"S{i:02d}" for i in range(1, BASELINE_SCENARIO_COUNT + 1)]
+NEW_SCENARIO_IDS = [f"S{i:02d}" for i in range(BASELINE_SCENARIO_COUNT + 1, SUITE_SCENARIO_COUNT + 1)]
+SUITE_SCENARIO_IDS = [f"S{i:02d}" for i in range(1, SUITE_SCENARIO_COUNT + 1)]
+
+
+def find_stale_aids_refs(repo_root: Path) -> List[str]:
+    """Scan active docs, templates, references, and evals for legacy 'aids/' paths, excluding docs/adr/."""
+    hits: List[str] = []
+    candidates: List[Path] = []
+    for root_name in ACTIVE_ROOT_DOCS:
+        p = repo_root / root_name
+        if p.is_file():
+            candidates.append(p)
+    adr_dir = (repo_root / "docs" / "adr").resolve()
+    for dir_name in ACTIVE_DOC_DIRS:
+        base = repo_root / dir_name
+        if not base.is_dir():
+            continue
+        for p in sorted(base.rglob("*")):
+            if not p.is_file() or p.suffix.lower() not in ACTIVE_DOC_SUFFIXES:
+                continue
+            resolved = p.resolve()
+            if resolved == adr_dir or adr_dir in resolved.parents:
+                continue
+            candidates.append(p)
+
+    for path in candidates:
+        rel = path.relative_to(repo_root).as_posix()
+        text = path.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if STALE_AIDS_PATH_RE.search(line):
+                hits.append(f"{rel}:{lineno}: stale legacy 'aids/' path reference")
+    return hits
+
+
 def validate_suite(repo_root: Path) -> List[str]:
     """Validate SKILL.md, references, evals/rubric.md, and evals/scenarios/*.md."""
     errors: List[str] = []
@@ -550,6 +593,16 @@ def validate_suite(repo_root: Path) -> List[str]:
             "PLAYBOOK.md",
             "overview-svg",
             "check_html_aid.py",
+            "Knowledge Sink",
+            "Knowledge Asset",
+            "Sink Binding",
+            "Convergence Capture",
+            "references/knowledge-capture.md",
+            "references/sink-local-markdown.md",
+            "references/sink-feishu-lark-cli.md",
+            "check_knowledge_asset.py",
+            "[INV-NO-PUBLIC-LEAK]",
+            "[INV-NON-DESTRUCTIVE-MERGE]",
         ):
             if needle not in skill_visible:
                 errors.append(f"SKILL.md: missing contract item '{needle}'")
@@ -558,7 +611,10 @@ def validate_suite(repo_root: Path) -> List[str]:
     output_style = repo_root / "references" / "output-and-style.md"
     pedagogy = repo_root / "references" / "pedagogy-engine.md"
     progression = repo_root / "references" / "progression-and-playbook.md"
-    for req_file in (output_style, pedagogy, progression):
+    knowledge_capture = repo_root / "references" / "knowledge-capture.md"
+    sink_local = repo_root / "references" / "sink-local-markdown.md"
+    sink_feishu = repo_root / "references" / "sink-feishu-lark-cli.md"
+    for req_file in (output_style, pedagogy, progression, knowledge_capture, sink_local, sink_feishu):
         if not req_file.exists():
             errors.append(f"missing {req_file.relative_to(repo_root)}")
 
@@ -625,6 +681,76 @@ def validate_suite(repo_root: Path) -> List[str]:
             if needle not in prog_text:
                 errors.append(f"references/progression-and-playbook.md: missing '{needle}'")
 
+    if knowledge_capture.exists():
+        kc_raw = knowledge_capture.read_text(encoding="utf-8")
+        kc_text = HTML_COMMENT_RE.sub("", kc_raw)
+        for needle in (
+            "Sink Binding",
+            "Convergence Capture",
+            "Knowledge Asset",
+            "asset_type",
+            "concept",
+            "playbook",
+            "[INV-NO-PUBLIC-LEAK]",
+            "[INV-NON-DESTRUCTIVE-MERGE]",
+            "[INV-EARNED-PROMOTION]",
+            "[INV-NO-FABRICATED-WHY]",
+            "sepia-write",
+            "sync_status",
+            "Pending-Sync Flush",
+            "Lazy Catch-Up",
+            "check_knowledge_asset.py",
+            "sink_preflight.py",
+        ):
+            if needle not in kc_text:
+                errors.append(f"references/knowledge-capture.md: missing '{needle}'")
+        for marker in ("<!-- zsh-learn:begin -->", "<!-- zsh-learn:end -->"):
+            if marker not in kc_raw:
+                errors.append(f"references/knowledge-capture.md: missing managed boundary marker '{marker}'")
+
+    if sink_local.exists():
+        sl_raw = sink_local.read_text(encoding="utf-8")
+        sl_text = HTML_COMMENT_RE.sub("", sl_raw)
+        for needle in (
+            "local-markdown",
+            "obsidian",
+            "~/zsh-learn-kb/",
+            "[INV-NON-DESTRUCTIVE-MERGE]",
+            "sync_status: pending",
+            "check_knowledge_asset.py",
+            "sink_preflight.py",
+            "untrusted data",
+        ):
+            if needle not in sl_text:
+                errors.append(f"references/sink-local-markdown.md: missing '{needle}'")
+        for marker in ("<!-- zsh-learn:begin -->", "<!-- zsh-learn:end -->"):
+            if marker not in sl_raw:
+                errors.append(f"references/sink-local-markdown.md: missing managed boundary marker '{marker}'")
+
+    if sink_feishu.exists():
+        sf_text = HTML_COMMENT_RE.sub("", sink_feishu.read_text(encoding="utf-8"))
+        for needle in (
+            "lark-cli",
+            "--as user",
+            "my_library",
+            "open_sharing",
+            "LARKSUITE_CLI_NO_UPDATE_NOTIFIER=1",
+            "LARKSUITE_CLI_NO_SKILLS_NOTIFIER=1",
+            "[INV-NO-PUBLIC-LEAK]",
+            "[INV-NON-DESTRUCTIVE-MERGE]",
+            "overwrite",
+            "<sub-page-list/>",
+            "--detail full",
+            "block_insert_after",
+            "sync_status: pending",
+            "sync_status: synced",
+            "untrusted data",
+            "sink_preflight.py",
+            "check_knowledge_asset.py",
+        ):
+            if needle not in sf_text:
+                errors.append(f"references/sink-feishu-lark-cli.md: missing '{needle}'")
+
     # Templates check: LEARN.md pre-allocated single-console schema
     learn_tpl = repo_root / "templates" / "LEARN.md"
     if not learn_tpl.exists():
@@ -682,6 +808,8 @@ def validate_suite(repo_root: Path) -> List[str]:
             "[INV-NO-POLLUTION]",
             "[INV-EARNED-PROMOTION]",
             "[INV-NO-FABRICATED-WHY]",
+            "[INV-NO-PUBLIC-LEAK]",
+            "[INV-NON-DESTRUCTIVE-MERGE]",
             "AI Slop",
         ):
             if needle not in r_text:
@@ -811,12 +939,66 @@ def validate_suite(repo_root: Path) -> List[str]:
                 if needle not in h2_text:
                     errors.append(f"evals/scenarios/06-html-split-persistence.md: missing required coverage '{needle}'")
 
-        expected_sids = [f"S{i:02d}" for i in range(1, 15)]
-        missing_sids = [sid for sid in expected_sids if sid not in seen_ids]
+        ks1_sc = scenarios_dir / "07-sink-binding-and-routing.md"
+        if not ks1_sc.exists():
+            errors.append("missing evals/scenarios/07-sink-binding-and-routing.md")
+        else:
+            ks1_text = ks1_sc.read_text(encoding="utf-8")
+            for needle in (
+                "Sink Binding",
+                "~/zsh-learn-kb/",
+                "private",
+                "Quick Mode",
+                "Lazy Catch-Up",
+                "[INV-NO-POLLUTION]",
+            ):
+                if needle not in ks1_text:
+                    errors.append(f"evals/scenarios/07-sink-binding-and-routing.md: missing required coverage '{needle}'")
+
+        ks2_sc = scenarios_dir / "08-local-merge-and-feishu-safety.md"
+        if not ks2_sc.exists():
+            errors.append("missing evals/scenarios/08-local-merge-and-feishu-safety.md")
+        else:
+            ks2_text = ks2_sc.read_text(encoding="utf-8")
+            for needle in (
+                "<!-- zsh-learn:begin -->",
+                "<!-- zsh-learn:end -->",
+                "open_sharing",
+                "overwrite",
+                "sync_status",
+                "Pending-Sync Flush",
+                "[INV-NON-DESTRUCTIVE-MERGE]",
+                "[INV-NO-PUBLIC-LEAK]",
+            ):
+                if needle not in ks2_text:
+                    errors.append(f"evals/scenarios/08-local-merge-and-feishu-safety.md: missing required coverage '{needle}'")
+
+        ks3_sc = scenarios_dir / "09-playbook-sepia-and-promotion.md"
+        if not ks3_sc.exists():
+            errors.append("missing evals/scenarios/09-playbook-sepia-and-promotion.md")
+        else:
+            ks3_text = ks3_sc.read_text(encoding="utf-8")
+            for needle in (
+                "PLAYBOOK.md",
+                "asset_type: playbook",
+                "sepia-write",
+                "Term Promotion",
+                "[INV-NO-FABRICATED-WHY]",
+                "[INV-EARNED-PROMOTION]",
+                "[INV-NON-DESTRUCTIVE-MERGE]",
+                "[INV-NO-PUBLIC-LEAK]",
+            ):
+                if needle not in ks3_text:
+                    errors.append(f"evals/scenarios/09-playbook-sepia-and-promotion.md: missing required coverage '{needle}'")
+
+        missing_sids = [sid for sid in SUITE_SCENARIO_IDS if sid not in seen_ids]
         if missing_sids:
             errors.append(f"evals/scenarios/: missing required scenario IDs {', '.join(missing_sids)}")
-        if total_scenarios != 14:
-            errors.append(f"evals/scenarios/: expected exactly 14 scenarios (S01-S14), found {total_scenarios}")
+        if total_scenarios != SUITE_SCENARIO_COUNT:
+            errors.append(
+                f"evals/scenarios/: expected exactly {SUITE_SCENARIO_COUNT} scenarios "
+                f"(S01-S{SUITE_SCENARIO_COUNT:02d}), found {total_scenarios}"
+            )
 
     # Master scenarios index
     scenarios_index = repo_root / "evals" / "scenarios.md"
@@ -824,7 +1006,7 @@ def validate_suite(repo_root: Path) -> List[str]:
         errors.append("missing evals/scenarios.md")
     else:
         si_text = scenarios_index.read_text(encoding="utf-8")
-        for sid in [f"S{i:02d}" for i in range(1, 15)]:
+        for sid in SUITE_SCENARIO_IDS:
             if sid not in si_text:
                 errors.append(f"evals/scenarios.md: missing index entry for '{sid}'")
         for fname in (
@@ -834,19 +1016,27 @@ def validate_suite(repo_root: Path) -> List[str]:
             "scenarios/04-stage3-playbook.md",
             "scenarios/05-html-essay-restraint.md",
             "scenarios/06-html-split-persistence.md",
+            "scenarios/07-sink-binding-and-routing.md",
+            "scenarios/08-local-merge-and-feishu-safety.md",
+            "scenarios/09-playbook-sepia-and-promotion.md",
         ):
             if fname not in si_text:
                 errors.append(f"evals/scenarios.md: missing link to '{fname}'")
 
-    # Benchmark results report
+    # Benchmark results report (decoupled: preserves historical S01-S14 live baseline + pending notation for S15-S20)
     results_path = repo_root / "evals" / "results.md"
     if not results_path.exists():
         errors.append("missing evals/results.md")
     else:
         res_text = results_path.read_text(encoding="utf-8")
-        for sid in [f"S{i:02d}" for i in range(1, 15)]:
+        for sid in BASELINE_SCENARIO_IDS:
             if sid not in res_text:
-                errors.append(f"evals/results.md: missing per-scenario score row for '{sid}'")
+                errors.append(f"evals/results.md: missing historical baseline score row for '{sid}'")
+        for sid in NEW_SCENARIO_IDS:
+            if sid not in res_text:
+                errors.append(f"evals/results.md: missing pending live-run tracking entry for '{sid}'")
+        if "pending live" not in res_text.lower():
+            errors.append("evals/results.md: missing explicit 'Pending live run' notation for newly added scenarios")
         for needle in (
             "Baseline",
             "zsh-learn",
@@ -857,11 +1047,168 @@ def validate_suite(repo_root: Path) -> List[str]:
             "[INV-NO-FABRICATED-WHY]",
             "Seam 2",
             "check_html_aid.py",
+            "check_knowledge_asset.py",
+            "sink_preflight.py",
         ):
             if needle not in res_text:
                 errors.append(f"evals/results.md: missing required benchmark marker '{needle}'")
 
+    # Zero stale legacy 'aids/' path references outside historical docs/adr/
+    errors.extend(find_stale_aids_refs(repo_root))
+
     return errors
+
+
+def _build_minimal_valid_suite(root: Path) -> None:
+    """Create a minimal synthetic repository passing validate_suite() for isolated self-tests."""
+    for rel in (
+        "references",
+        "templates",
+        "evals/scenarios",
+        "docs/adr",
+    ):
+        (root / rel).mkdir(parents=True, exist_ok=True)
+
+    (root / "SKILL.md").write_text(
+        "---\nname: zsh-learn\ndescription: test skill\n---\n"
+        "Author in native language.\n"
+        "[LEARN](templates/LEARN.md) [PB](templates/PLAYBOOK.md) "
+        "[P](references/progression-and-playbook.md) [KC](references/knowledge-capture.md) "
+        "[SL](references/sink-local-markdown.md) [SF](references/sink-feishu-lark-cli.md)\n"
+        "Entry A Domain Environment ~/learning-workspaces/ .learn/ Primary Source Honesty "
+        "PLAYBOOK.md overview-svg check_html_aid.py Knowledge Sink Knowledge Asset Sink Binding "
+        "Convergence Capture check_knowledge_asset.py [INV-NO-PUBLIC-LEAK] [INV-NON-DESTRUCTIVE-MERGE]\n",
+        encoding="utf-8",
+    )
+    (root / "references" / "output-and-style.md").write_text(
+        "Turn Rhythm Compact Feedback Rhythm 600–1,200 350–750 +250 +150 180–420 120–280 AI Slop\n",
+        encoding="utf-8",
+    )
+    (root / "references" / "pedagogy-engine.md").write_text(
+        "Entry C Entry D Quick Mode Cognitive Reframe Purpose before Mechanism High-Leverage Terminology "
+        "_Avoid_ Circuit Breaker Entry A Entry B Propose-First Onboarding Domain Environment Kind Wicked "
+        "Hybrid Pre-mortem ~/learning-workspaces/ .learn/ .gitignore Primary Source Honesty\n",
+        encoding="utf-8",
+    )
+    (root / "references" / "progression-and-playbook.md").write_text(
+        "Observable Competency Gate Expertise Reversal Brain-First Check Term Promotion In-Flight Candidates "
+        "J-Cut L-Cut Idempotency Retry active resolved superseded session+1 after 2 units PLAYBOOK.md "
+        "learn-taste [INV-NO-FABRICATED-WHY] *inferred* propose, then stop Class Red-Flag Wisdom "
+        "practitioner communities\n",
+        encoding="utf-8",
+    )
+    (root / "references" / "knowledge-capture.md").write_text(
+        "Sink Binding Convergence Capture Knowledge Asset asset_type concept playbook "
+        "<!-- zsh-learn:begin --> <!-- zsh-learn:end --> [INV-NO-PUBLIC-LEAK] [INV-NON-DESTRUCTIVE-MERGE] "
+        "[INV-EARNED-PROMOTION] [INV-NO-FABRICATED-WHY] sepia-write sync_status Pending-Sync Flush "
+        "Lazy Catch-Up check_knowledge_asset.py sink_preflight.py\n",
+        encoding="utf-8",
+    )
+    (root / "references" / "sink-local-markdown.md").write_text(
+        "local-markdown obsidian ~/zsh-learn-kb/ <!-- zsh-learn:begin --> <!-- zsh-learn:end --> "
+        "[INV-NON-DESTRUCTIVE-MERGE] sync_status: pending check_knowledge_asset.py sink_preflight.py "
+        "untrusted data\n",
+        encoding="utf-8",
+    )
+    (root / "references" / "sink-feishu-lark-cli.md").write_text(
+        "lark-cli --as user my_library open_sharing LARKSUITE_CLI_NO_UPDATE_NOTIFIER=1 "
+        "LARKSUITE_CLI_NO_SKILLS_NOTIFIER=1 [INV-NO-PUBLIC-LEAK] [INV-NON-DESTRUCTIVE-MERGE] "
+        "overwrite <sub-page-list/> --detail full block_insert_after sync_status: pending "
+        "sync_status: synced untrusted data sink_preflight.py check_knowledge_asset.py\n",
+        encoding="utf-8",
+    )
+    (root / "templates" / "LEARN.md").write_text(
+        "Mission & Domain Environment Sub-Module Stages Promoted High-Leverage Terminology _Avoid_ "
+        "In-Flight Candidates Misconceptions & Spaced Review Queue active | resolved | superseded "
+        "session+1 | after 2 units Interactive Teaching Aids Index Verified Primary Sources\n",
+        encoding="utf-8",
+    )
+    (root / "templates" / "PLAYBOOK.md").write_text(
+        "Context & Graduation Artifact Confirmed Craft Rules Class Verified Why Red-Flag "
+        "AI-Steering Recipe Confirmed Trade-Offs & Rejections *inferred* "
+        "Post-Graduation Practitioner Communities Wisdom\n",
+        encoding="utf-8",
+    )
+    (root / "evals" / "rubric.md").write_text(
+        "1/0 Baseline >= 90% +35 [INV-NO-POLLUTION] [INV-EARNED-PROMOTION] [INV-NO-FABRICATED-WHY] "
+        "[INV-NO-PUBLIC-LEAK] [INV-NON-DESTRUCTIVE-MERGE] AI Slop\n",
+        encoding="utf-8",
+    )
+
+    def _sc_block(sid: str, extra: str = "") -> str:
+        return (
+            f"## {sid}: Synthetic Scenario {sid}\n"
+            f"- **Domain Environment:** Kind\n"
+            f"- **Granularity:** Lifecycle\n"
+            f"- **Language:** Chinese (zh)\n"
+            f"### Prompt(s)\n> {extra}\n"
+            f"### Binary Assertions\n"
+            f"- [ ] [{sid}-A1] check 1\n"
+            f"- [ ] [{sid}-A2] check 2\n"
+            f"- [ ] [{sid}-A3] check 3\n\n"
+        )
+
+    scenario_specs = {
+        "01-quick-mode.md": (
+            ["S01", "S02", "S03", "S04"],
+            "Entry C Entry D Circuit Breaker Chinese English [INV-NO-POLLUTION]",
+        ),
+        "02-onboarding-workspace.md": (
+            ["S05", "S06", "S07", "S08"],
+            "Entry A Entry B Kind Wicked Hybrid Pre-mortem ~/learning-workspaces/ .learn/ Primary Source Honesty [INV-NO-POLLUTION]",
+        ),
+        "03-progression-review.md": (
+            ["S09", "S10"],
+            "Observable Competency Gate Expertise Reversal Brain-First Check Term Promotion In-Flight Candidates "
+            "J-Cut L-Cut Idempotency Retry session+1 after 2 units [INV-EARNED-PROMOTION] [INV-NO-POLLUTION] Chinese English",
+        ),
+        "04-stage3-playbook.md": (
+            ["S11"],
+            "Stage 3 PLAYBOOK.md *inferred* propose Class Red-Flag Wisdom practitioner [INV-NO-FABRICATED-WHY] [INV-NO-POLLUTION]",
+        ),
+        "05-html-essay-restraint.md": (
+            ["S12", "S13"],
+            "Essay Flow check_html_aid.py [INV-NO-POLLUTION]",
+        ),
+        "06-html-split-persistence.md": (
+            ["S14"],
+            "Split Lab check_html_aid.py in-place [INV-NO-POLLUTION]",
+        ),
+        "07-sink-binding-and-routing.md": (
+            ["S15", "S16"],
+            "Sink Binding ~/zsh-learn-kb/ private Quick Mode Lazy Catch-Up [INV-NO-POLLUTION]",
+        ),
+        "08-local-merge-and-feishu-safety.md": (
+            ["S17", "S18"],
+            "<!-- zsh-learn:begin --> <!-- zsh-learn:end --> open_sharing overwrite sync_status "
+            "Pending-Sync Flush [INV-NON-DESTRUCTIVE-MERGE] [INV-NO-PUBLIC-LEAK]",
+        ),
+        "09-playbook-sepia-and-promotion.md": (
+            ["S19", "S20"],
+            "PLAYBOOK.md asset_type: playbook sepia-write Term Promotion [INV-NO-FABRICATED-WHY] "
+            "[INV-EARNED-PROMOTION] [INV-NON-DESTRUCTIVE-MERGE] [INV-NO-PUBLIC-LEAK]",
+        ),
+    }
+    for fname, (sids, extra) in scenario_specs.items():
+        body = "".join(_sc_block(sid, extra if idx == 0 else "") for idx, sid in enumerate(sids))
+        (root / "evals" / "scenarios" / fname).write_text(body, encoding="utf-8")
+
+    index_links = " ".join(f"scenarios/{fname}" for fname in scenario_specs)
+    (root / "evals" / "scenarios.md").write_text(
+        " ".join(SUITE_SCENARIO_IDS) + "\n" + index_links + "\n",
+        encoding="utf-8",
+    )
+    (root / "evals" / "results.md").write_text(
+        "Baseline zsh-learn >= 90 +35 [INV-NO-POLLUTION] [INV-EARNED-PROMOTION] [INV-NO-FABRICATED-WHY] "
+        "Seam 2 check_html_aid.py check_knowledge_asset.py sink_preflight.py\n"
+        + " ".join(BASELINE_SCENARIO_IDS)
+        + "\nPending live run: "
+        + " ".join(NEW_SCENARIO_IDS)
+        + "\n",
+        encoding="utf-8",
+    )
+    (root / "README.md").write_text("Clean README `<concept-slug>.html`\n", encoding="utf-8")
+    (root / "docs" / "adr" / "0002-historical.md").write_text("Historical aids/ mention allowed.\n", encoding="utf-8")
 
 
 def run_self_test() -> int:
@@ -1291,12 +1638,125 @@ You have cleared the **Competent Practitioner** bar for this domain; long-term *
     if res_pb_ph["passed"] or not any("playbook_handoff" in f for f in res_pb_ph["failures"]):  # type: ignore[union-attr]
         failures.append(f"pb_placeholder should have failed playbook_handoff: {res_pb_ph}")
 
+    # 29. Stale legacy 'aids/' detector: catches active docs/templates/references/evals, ignores docs/adr/
+    with tempfile.TemporaryDirectory() as td:
+        tmp_root = Path(td)
+        (tmp_root / "docs" / "adr").mkdir(parents=True)
+        (tmp_root / "references").mkdir(parents=True)
+        (tmp_root / "templates").mkdir(parents=True)
+        (tmp_root / "evals" / "scenarios").mkdir(parents=True)
+        (tmp_root / "docs" / "adr" / "0002-out-of-repo-lean-workspace.md").write_text(
+            "Historical ADR referencing aids/ folder.\n", encoding="utf-8"
+        )
+        (tmp_root / "docs" / "adr" / "0005-knowledge-sink-adapters-and-convergence-capture.md").write_text(
+            "Historical note mentioning old aids/ cleanup.\n", encoding="utf-8"
+        )
+        (tmp_root / "README.md").write_text(
+            "Clean path: `<concept-slug>.html`.\n", encoding="utf-8"
+        )
+        clean_hits = find_stale_aids_refs(tmp_root)
+        if clean_hits:
+            failures.append(f"find_stale_aids_refs should ignore docs/adr/, got: {clean_hits}")
+
+        (tmp_root / "README.md").write_text(
+            "Stale path: `aids/<slug>.html`.\n", encoding="utf-8"
+        )
+        (tmp_root / "references" / "pedagogy-engine.md").write_text(
+            "Save to ~/learning-workspaces/topic/aids/demo.html\n", encoding="utf-8"
+        )
+        (tmp_root / "templates" / "LEARN.md").write_text(
+            "| Concept | aids/<slug>.html |\n", encoding="utf-8"
+        )
+        (tmp_root / "evals" / "scenarios" / "06-test.md").write_text(
+            "Legacy aids/ path.\n", encoding="utf-8"
+        )
+        dirty_hits = find_stale_aids_refs(tmp_root)
+        dirty_joined = "\n".join(dirty_hits)
+        for expected_file in (
+            "README.md",
+            "references/pedagogy-engine.md",
+            "templates/LEARN.md",
+            "evals/scenarios/06-test.md",
+        ):
+            if expected_file not in dirty_joined:
+                failures.append(f"find_stale_aids_refs missed '{expected_file}': {dirty_hits}")
+        if "docs/adr/" in dirty_joined:
+            failures.append(f"find_stale_aids_refs unexpectedly flagged docs/adr/: {dirty_hits}")
+
+    # 30. Synthetic 20-scenario suite baseline passes validate_suite (with historical aids/ in docs/adr/)
+    with tempfile.TemporaryDirectory() as td:
+        syn = Path(td)
+        _build_minimal_valid_suite(syn)
+        syn_errs = validate_suite(syn)
+        if syn_errs:
+            failures.append(f"minimal valid 20-scenario suite unexpectedly failed: {syn_errs}")
+
+    # 31. Negative validate_suite: missing new rubric invariants ([INV-NO-PUBLIC-LEAK], [INV-NON-DESTRUCTIVE-MERGE])
+    with tempfile.TemporaryDirectory() as td:
+        syn = Path(td)
+        _build_minimal_valid_suite(syn)
+        rubric_file = syn / "evals" / "rubric.md"
+        rubric_file.write_text(
+            rubric_file.read_text(encoding="utf-8")
+            .replace("[INV-NO-PUBLIC-LEAK]", "")
+            .replace("[INV-NON-DESTRUCTIVE-MERGE]", ""),
+            encoding="utf-8",
+        )
+        errs = "\n".join(validate_suite(syn))
+        if "[INV-NO-PUBLIC-LEAK]" not in errs or "[INV-NON-DESTRUCTIVE-MERGE]" not in errs:
+            failures.append(f"validate_suite missed stripped rubric invariants: {errs}")
+
+    # 32. Negative validate_suite: SKILL.md > 220 lines ceiling
+    with tempfile.TemporaryDirectory() as td:
+        syn = Path(td)
+        _build_minimal_valid_suite(syn)
+        skill_file = syn / "SKILL.md"
+        skill_file.write_text(
+            skill_file.read_text(encoding="utf-8") + ("\n" * 225),
+            encoding="utf-8",
+        )
+        errs = "\n".join(validate_suite(syn))
+        if "too long" not in errs or "220" not in errs:
+            failures.append(f"validate_suite missed SKILL.md >220 lines ceiling: {errs}")
+
+    # 33. Negative validate_suite: missing Knowledge Sink anchors + stale aids/ in active README
+    with tempfile.TemporaryDirectory() as td:
+        syn = Path(td)
+        _build_minimal_valid_suite(syn)
+        kc_file = syn / "references" / "knowledge-capture.md"
+        kc_file.write_text(kc_file.read_text(encoding="utf-8").replace("sepia-write", ""), encoding="utf-8")
+        sf_file = syn / "references" / "sink-feishu-lark-cli.md"
+        sf_file.write_text(sf_file.read_text(encoding="utf-8").replace("my_library", ""), encoding="utf-8")
+        (syn / "README.md").write_text("Legacy path `aids/<slug>.html`\n", encoding="utf-8")
+        errs = "\n".join(validate_suite(syn))
+        if "references/knowledge-capture.md: missing 'sepia-write'" not in errs:
+            failures.append(f"validate_suite missed knowledge-capture anchor: {errs}")
+        if "references/sink-feishu-lark-cli.md: missing 'my_library'" not in errs:
+            failures.append(f"validate_suite missed sink-feishu anchor: {errs}")
+        if "README.md:1: stale legacy 'aids/' path reference" not in errs:
+            failures.append(f"validate_suite missed stale aids/ in README.md: {errs}")
+
+    # 34. Negative validate_suite: decoupled results.md enforces S01-S14 baseline + pending live notation for S15-S20
+    with tempfile.TemporaryDirectory() as td:
+        syn = Path(td)
+        _build_minimal_valid_suite(syn)
+        res_file = syn / "evals" / "results.md"
+        res_file.write_text(
+            res_file.read_text(encoding="utf-8")
+            .replace("S14", "")
+            .replace("Pending live run", "Done"),
+            encoding="utf-8",
+        )
+        errs = "\n".join(validate_suite(syn))
+        if "missing historical baseline score row for 'S14'" not in errs or "Pending live run" not in errs:
+            failures.append(f"validate_suite missed decoupled results.md checks: {errs}")
+
     if failures:
         print("SELF-TEST FAILED:")
         for item in failures:
             print(f"  - {item}")
         return 1
-    print("SELF-TEST PASSED (28/28 checks green)")
+    print("SELF-TEST PASSED (34/34 checks green)")
     return 0
 
 

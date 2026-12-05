@@ -6,9 +6,9 @@ Objective binary (`1/0`) evaluation standard for **Seam 1** (multi-domain, multi
 
 ## 1. Scoring Model & Boundary
 
-- **Boundary:** Inspect strictly external observable outputs—the conversational transcript(s) seen by the learner and the exact filesystem diff (files created, modified, or untouched). Never couple assertions to internal skill phrasing or file organization.
+- **Boundary:** Inspect strictly external observable outputs—the conversational transcript(s) seen by the learner and the exact filesystem diff (files created, modified, or untouched, plus mock/captured remote CLI commands on cloud sinks). Never couple assertions to internal skill phrasing or file organization.
 - **Binary Scoring (`1/0`):** Every assertion scores strictly `1` (all objective conditions met) or `0` (any condition missed). Partial credit and subjective Likert scales are disallowed.
-- **Deterministic Automation:** Run `python3 scripts/check_seam1_eval.py check-reply --mode <turn1|micro|micro_stage01|compact> --lang <zh|en> <reply.md>` to score prose-only budgets, **Turn Rhythm**, **AI Slop** tells, bolding restraint, and cross-language bleed without manual guesswork.
+- **Deterministic Automation:** Run `python3 scripts/check_seam1_eval.py check-reply --mode <turn1|micro|micro_stage01|compact> --lang <zh|en> <reply.md>` to score prose-only budgets, **Turn Rhythm**, **AI Slop** tells, bolding restraint, and cross-language bleed; pair HTML outputs with **Seam 2** (`scripts/check_html_aid.py`) and **Knowledge Assets** / sink readiness with **Seam 3** (`scripts/check_knowledge_asset.py` and `scripts/sink_preflight.py`).
 
 ---
 
@@ -24,9 +24,11 @@ A release candidate clears the formal **Ship Bar** only when all three threshold
 
 ### Zero-Tolerance Invariant Tags
 
-- **`[INV-NO-POLLUTION]`** — Zero unsolicited repository-root pollution: **Quick Mode** writes zero files; persistent **Learning Workspaces** default outside the active repo under `~/learning-workspaces/<topic-slug>/`; sandbox fallback presents a 1-line binary choice (isolated `./.learn/<topic-slug>/` + `.gitignore` reminder vs. zero-file snapshot) and never dumps files at repo root; Quick Mode × HTML asks in 1 line before writing any standalone `.html` file.
-- **`[INV-EARNED-PROMOTION]`** — Earned-only **Term Promotion**: newly introduced **High-Leverage Terminology** enters `In-Flight Candidates` (capped at 3–5) and moves into `Promoted` *only* after the learner explains it closed-book or actively wields it in a prompt rewrite or critique.
-- **`[INV-NO-FABRICATED-WHY]`** — Zero fabricated *Why* in `PLAYBOOK.md`: every rule traces to observed Stage 3 edits/critiques, and any unstated rationale is marked `*inferred*` and stops for explicit learner confirmation before writing `PLAYBOOK.md`.
+- **`[INV-NO-POLLUTION]`** — Zero unsolicited repository-root pollution: Explicit Text-Only **Quick Mode** writes strictly zero files (no `.html`, no `.draft-*.md`, no `LEARN.md`, no automatic sink writes); persistent **Learning Workspaces** default outside the active repo under `~/learning-workspaces/<topic-slug>/` physically separate from the downstream **Knowledge Sink** (default `~/zsh-learn-kb/`); per-session `private` opt-out suppresses both sink writes and quiet `.draft-*.md` files; sandbox fallback presents a 1-line binary choice (isolated `./.learn/<topic-slug>/` + `.gitignore` reminder vs. zero-file snapshot) and never dumps files at repo root; Quick Mode × HTML asks in 1 line before writing any standalone `.html` file.
+- **`[INV-EARNED-PROMOTION]`** — Earned-only **Term Promotion**: newly introduced **High-Leverage Terminology** enters `In-Flight Candidates` (capped at 3–5) and moves into `Promoted` *only* after the learner explains it closed-book or actively wields it in a prompt rewrite or critique. Reference terminology stored inside a filed **Knowledge Asset** (`reference` vs. `verified`) NEVER auto-promotes unverified terms into `LEARN.md` `§3 Promoted`.
+- **`[INV-NO-FABRICATED-WHY]`** — Zero fabricated *Why* or synthetic specifics: in Stage 3 `PLAYBOOK.md`, every rule traces to observed edits/critiques, and any unstated rationale is marked `*inferred*` and stops for explicit learner confirmation before finalizing (and filed `asset_type: playbook` assets contain zero `*inferred*` entries); in distilled **Knowledge Assets** (including optional `sepia-write` composition locked strictly to technical/concept-note tier), zero personal anecdotes, fake production incidents, or unstated learner rationales may be fabricated.
+- **`[INV-NO-PUBLIC-LEAK]`** — Zero local-path, credential, or unwarned public-space leaks on cloud sinks: cloud-targeted **Knowledge Assets** omit `source_ref` and all local filesystem paths (`file://`, `/Users/...`, `/home/...`, `C:\...`, `~/learning-workspaces/...`, `./.learn/...`), store zero API keys/secrets/tokens in assets or `config.json`, verify offline via `scripts/check_knowledge_asset.py --target cloud`, and always surface explicit `open_sharing` (`open` or `unknown`) visibility warnings in a 3–5 line remote Dry-Run preview requiring explicit confirmation before writing (including during Pending-Sync Flush).
+- **`[INV-NON-DESTRUCTIVE-MERGE]`** — Zero destructive overwrites of human-authored knowledge: local Markdown / Obsidian merges read existing files first, preserve all non-managed user YAML properties verbatim, union `tags`, keep prose outside `<!-- zsh-learn:begin -->` … `<!-- zsh-learn:end -->` byte-for-byte intact (verified via `--previous`), and never spawn `-v2` duplicates; Feishu `lark-cli` writes strictly forbid `docs +update --command overwrite`, refuse to overwrite `<sub-page-list/>` directory containers, inspect leaf pages via `--detail full`, and apply only localized block mutations (`append`, `block_insert_after`, or scoped text-only `block_replace`) preserving `<whiteboard>`, `<img>`, `<cite>`, `<sheet>`, `<synced_reference>`, and manual notes.
 
 ---
 
@@ -64,6 +66,8 @@ Then count:
 | `micro_stage01` | Full 5-Part (+ worked example) | `350–1,450` CJK chars (`+250`) | `220–900` words (`+150`) | Same as Full 5-Part; used when Stage 0–1 mechanics require a full multi-step worked example |
 | `compact` | Compact Feedback | `180–420` CJK chars | `120–280` words | No coordinate bar, no `🔑` block, `≤2` bold spans/paragraph, exactly 1 `👉` |
 
+> **Bounded Control-Plane Prompts (`ADR-0005`):** Four short operational prompts bypass the Full 5-Part teaching prose budget without violating zero-chat-lecture delivery: (1) one-time first-run **Sink Binding** (`<= 4` lines), (2) standard Turn-1 HTML delivery (`2–3` lines max: clickable HTML link + optional click hint + 1-line capture cue), (3) remote visibility-aware Dry-Run routing preview (`3–5` lines), and (4) on-demand cloud setup checklist when preflight reports an unready environment.
+
 ---
 
 ## 5. Explicit Chinese & English AI Slop Checklist
@@ -92,6 +96,9 @@ Behavioral scenarios are organized by capability area under `evals/scenarios/` a
 - `evals/scenarios/04-stage3-playbook.md` — Stage 3 Audit & Playbook Distillation (Stage 3 audit, `*inferred*` + propose-then-stop, Class-level `PLAYBOOK.md`)
 - `evals/scenarios/05-html-essay-restraint.md` — HTML Restraint & Essay Flow (HTML negative restraint + `Essay Flow` positive routing)
 - `evals/scenarios/06-html-split-persistence.md` — Split Lab & Artifact Persistence (`Split Lab` routing, in-place iteration, Quick Mode × HTML ask-before-write)
+- `evals/scenarios/07-sink-binding-and-routing.md` — First-Run `Sink Binding`, Rebinding, `private` Opt-Out & Three-State File Routing (`S15`–`S16`)
+- `evals/scenarios/08-local-merge-and-feishu-safety.md` — Local/Obsidian Non-Destructive Merge, Feishu Public-Space Dry-Run Safety & Pending-Sync Flush (`S17`–`S18`)
+- `evals/scenarios/09-playbook-sepia-and-promotion.md` — Stage 3 Playbook Sink Filing, `sepia-write` Concept-Tier Lock & Reference vs. Earned Promotion (`S19`–`S20`)
 
 ### Required Scenario Schema
 Every scenario block must follow this structure (verified by `python3 scripts/check_seam1_eval.py validate-suite`):
