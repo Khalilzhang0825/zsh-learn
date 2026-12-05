@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -390,19 +391,285 @@ def inspect_local_sink(
     return (True, "ready", local_info, errors, warnings, "")
 
 
+LARK_CMD_TIMEOUT_SECONDS = 15
+
+
+def _run_lark_readonly(
+    resolved_bin: str,
+    args: List[str],
+    timeout: int = LARK_CMD_TIMEOUT_SECONDS,
+) -> Dict[str, Any]:
+    """Run a single read-only lark-cli command with notifier noise suppressed."""
+    env = os.environ.copy()
+    env["LARKSUITE_CLI_NO_UPDATE_NOTIFIER"] = "1"
+    env["LARKSUITE_CLI_NO_SKILLS_NOTIFIER"] = "1"
+    try:
+        proc = subprocess.run(
+            [resolved_bin, *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=env,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        return {
+            "ok": False,
+            "returncode": -1,
+            "stdout": (exc.stdout or "") if isinstance(exc.stdout, str) else "",
+            "stderr": f"command timed out after {timeout}s",
+            "payload": None,
+            "parse_error": None,
+            "timed_out": True,
+        }
+    except OSError as exc:
+        return {
+            "ok": False,
+            "returncode": -1,
+            "stdout": "",
+            "stderr": str(exc),
+            "payload": None,
+            "parse_error": None,
+            "timed_out": False,
+        }
+
+    stdout = proc.stdout or ""
+    stderr = proc.stderr or ""
+    payload: Optional[Dict[str, Any]] = None
+    parse_error: Optional[str] = None
+    stripped = stdout.strip()
+    if stripped:
+        try:
+            parsed = json.loads(stripped)
+            if isinstance(parsed, dict):
+                payload = parsed
+            else:
+                parse_error = "lark-cli output JSON was not an object"
+        except json.JSONDecodeError as exc:
+            parse_error = f"non-JSON stdout from lark-cli: {exc}"
+    else:
+        parse_error = "empty stdout from lark-cli"
+
+    # Contract: check payload["ok"] is True (never rely on code == 0 alone)
+    is_ok = (
+        proc.returncode == 0
+        and payload is not None
+        and payload.get("ok") is True
+    )
+    return {
+        "ok": is_ok,
+        "returncode": proc.returncode,
+        "stdout": stdout,
+        "stderr": stderr,
+        "payload": payload,
+        "parse_error": parse_error,
+        "timed_out": False,
+    }
+
+
+def _normalize_space_entry(raw: Dict[str, Any], source: str) -> Dict[str, Any]:
+    space_id = str(raw.get("space_id") or ("my_library" if source == "my_library" else "")).strip()
+    name = str(raw.get("name") or ("My Library" if source == "my_library" else space_id)).strip()
+    raw_open = raw.get("open_sharing")
+    if isinstance(raw_open, str) and raw_open.strip():
+        open_sharing = raw_open.strip().lower()
+    else:
+        open_sharing = "unknown"
+    return {
+        "space_id": space_id,
+        "name": name,
+        "open_sharing": open_sharing,
+        "source": source,
+    }
+
+
+def _extract_spaces_from_list(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+    data = payload.get("data")
+    raw_items: Any = None
+    if isinstance(data, dict):
+        raw_items = data.get("items")
+        if raw_items is None:
+            raw_items = data.get("spaces")
+    elif isinstance(data, list):
+        raw_items = data
+    if not isinstance(raw_items, list):
+        return []
+    return [
+        _normalize_space_entry(item, "space_list")
+        for item in raw_items
+        if isinstance(item, dict)
+    ]
+
+
+def _extract_my_library(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        return None
+    space_obj = data.get("space") if isinstance(data.get("space"), dict) else data
+    if not isinstance(space_obj, dict):
+        return None
+    if not space_obj.get("space_id") and not space_obj.get("name") and "open_sharing" not in space_obj:
+        return None
+    return _normalize_space_entry(space_obj, "my_library")
+
+
+def _compute_feishu_visibility(
+    spaces: List[Dict[str, Any]],
+    my_library: Optional[Dict[str, Any]],
+    configured_space_id: Optional[str],
+) -> Tuple[Optional[str], str, List[str], bool, List[str]]:
+    all_spaces = list(spaces)
+    if my_library is not None and not any(
+        s.get("space_id") == my_library.get("space_id") for s in all_spaces
+    ):
+        all_spaces.append(my_library)
+
+    public_spaces = [
+        s["space_id"] for s in all_spaces if s.get("open_sharing") == "open" and s.get("space_id")
+    ]
+    target_space: Optional[Dict[str, Any]] = None
+    if configured_space_id:
+        for s in all_spaces:
+            if s.get("space_id") == configured_space_id:
+                target_space = s
+                break
+    elif len(all_spaces) == 1:
+        target_space = all_spaces[0]
+
+    vis_warnings: List[str] = []
+    if target_space is not None:
+        target_id = target_space.get("space_id")
+        open_sharing = target_space.get("open_sharing") or "unknown"
+        if open_sharing == "open":
+            vis_warnings.append(
+                f"Target Feishu space '{target_space.get('name')}' ({target_id}) has open_sharing='open' "
+                "(publicly accessible on the internet); confirm no private code, repo names, or local paths "
+                "remain before any write ([INV-NO-PUBLIC-LEAK])."
+            )
+        elif open_sharing == "unknown":
+            vis_warnings.append(
+                f"Target Feishu space '{target_space.get('name')}' ({target_id}) has unknown open_sharing "
+                "visibility; treat as potentially public and review carefully in Dry-Run preview ([INV-NO-PUBLIC-LEAK])."
+            )
+        return target_id, open_sharing, public_spaces, open_sharing in ("open", "unknown"), vis_warnings
+
+    # No single matched target space: evaluate across discovered spaces
+    target_id = configured_space_id or (all_spaces[0]["space_id"] if all_spaces else None)
+    if public_spaces:
+        open_sharing = "open"
+        vis_warnings.append(
+            f"Discovered Feishu space(s) {public_spaces} have open_sharing='open' (publicly accessible on the "
+            "internet); always verify target visibility and redact private code before confirming writes ([INV-NO-PUBLIC-LEAK])."
+        )
+    elif any(s.get("open_sharing") == "unknown" for s in all_spaces) or not all_spaces:
+        open_sharing = "unknown"
+        vis_warnings.append(
+            "Target Feishu space visibility is unknown; treat as potentially public in Dry-Run preview ([INV-NO-PUBLIC-LEAK])."
+        )
+    else:
+        open_sharing = "closed"
+
+    return target_id, open_sharing, public_spaces, open_sharing in ("open", "unknown"), vis_warnings
+
+
+BLOCKED_21001_RE = re.compile(r"\b21001\b|blocked_21001", re.IGNORECASE)
+NETWORK_ERROR_RE = re.compile(
+    r"(?:sandbox_no_network|no\s+such\s+host|temporary\s+failure\s+in\s+name\s+resolution|"
+    r"name\s+or\s+service\s+not\s+known|nodename\s+nor\s+servname|could\s+not\s+resolve\s+host|"
+    r"network\s+is\s+unreachable|dial\s+tcp|connection\s+refused|connection\s+reset|"
+    r"i/o\s+timeout|tls\s+handshake\s+timeout|context\s+deadline\s+exceeded|"
+    r"getaddrinfo|failed\s+to\s+connect|timed\s+out)",
+    re.IGNORECASE,
+)
+AUTH_EXPIRED_RE = re.compile(
+    r"(?:auth_expired|token[_\s-]*expired|invalid[_\s-]*token|unauthorized|"
+    r"not\s+logged\s+in|login\s+required|re-?auth|lark-cli\s+auth\s+login|"
+    r"user_access_token|99991663|99991668|99991677|99991679|20005|20003)",
+    re.IGNORECASE,
+)
+
+
+def _collect_error_text(cmd_res: Dict[str, Any]) -> str:
+    parts: List[str] = []
+    payload = cmd_res.get("payload")
+    if isinstance(payload, dict):
+        parts.append(json.dumps(payload, ensure_ascii=False))
+    if cmd_res.get("stderr"):
+        parts.append(str(cmd_res["stderr"]))
+    if cmd_res.get("stdout") and not payload:
+        parts.append(str(cmd_res["stdout"]))
+    if cmd_res.get("parse_error"):
+        parts.append(str(cmd_res["parse_error"]))
+    return " ".join(parts)
+
+
+def _classify_lark_failure(
+    cmd_results: List[Dict[str, Any]],
+) -> Tuple[str, str, str]:
+    """Map failed read-only lark-cli results to deterministic status, error, and next_action."""
+    if any(r.get("timed_out") for r in cmd_results):
+        return (
+            "sandbox_no_network",
+            "Feishu CLI timed out while contacting remote endpoints (offline or restricted network sandbox).",
+            "Check network access or fall back to local Markdown with sync_status: pending and flush once online.",
+        )
+    combined = " | ".join(_collect_error_text(r) for r in cmd_results)
+    if BLOCKED_21001_RE.search(combined):
+        return (
+            "blocked_21001",
+            "Feishu API blocked with error 21001 (personal consumer accounts are restricted).",
+            "Create a free Feishu Enterprise Tenant, configure your own user-authorized app (--as user), or fall back to local Markdown with sync_status: pending.",
+        )
+    if NETWORK_ERROR_RE.search(combined):
+        return (
+            "sandbox_no_network",
+            "Feishu CLI could not reach remote API endpoints (offline or restricted network sandbox).",
+            "Check network access or fall back to local Markdown with sync_status: pending and flush once online.",
+        )
+    if AUTH_EXPIRED_RE.search(combined):
+        return (
+            "auth_expired",
+            "Feishu user OAuth session is missing or expired.",
+            "Re-authenticate with lark-cli user OAuth (--as user), or fall back to local Markdown with sync_status: pending.",
+        )
+    return (
+        "feishu_error",
+        "lark-cli read-only space discovery failed.",
+        "Check lark-cli authentication or fall back to local Markdown with sync_status: pending.",
+    )
+
+
 def inspect_feishu_sink(
     cfg_data: Dict[str, Any],
     lark_bin: str = "lark-cli",
 ) -> Tuple[bool, str, Dict[str, Any], List[str], List[str], str]:
-    """Read-only Feishu sink inspection hook (extended with full lark-cli discovery in Ticket 04)."""
+    """On-demand read-only Feishu sink inspection via lark-cli --as user."""
     resolved_bin = shutil.which(lark_bin)
+    feishu_cfg = cfg_data.get("feishu") if isinstance(cfg_data.get("feishu"), dict) else {}
+    configured_space_id = (
+        str(feishu_cfg.get("space_id")).strip()
+        if isinstance(feishu_cfg.get("space_id"), str) and feishu_cfg.get("space_id").strip()
+        else None
+    )
+    kb_spec_raw = feishu_cfg.get("kb_spec_path")
+    kb_spec_exists: Optional[bool] = None
+    if isinstance(kb_spec_raw, str) and kb_spec_raw.strip():
+        try:
+            kb_spec_exists = Path(kb_spec_raw.strip()).expanduser().is_file()
+        except OSError:
+            kb_spec_exists = False
+
     feishu_info: Dict[str, Any] = {
         "lark_bin": lark_bin,
         "cli_found": resolved_bin is not None,
         "cli_path": resolved_bin,
         "spaces": [],
         "my_library": None,
+        "target_space_id": configured_space_id,
         "open_sharing": None,
+        "public_spaces": [],
+        "visibility_warning": False,
+        "kb_spec_exists": kb_spec_exists,
     }
     if resolved_bin is None:
         return (
@@ -413,13 +680,52 @@ def inspect_feishu_sink(
             [],
             "Install and authenticate lark-cli (--as user), or fall back to local Markdown with sync_status: pending.",
         )
+
+    list_res = _run_lark_readonly(
+        resolved_bin,
+        ["wiki", "+space-list", "--as", "user", "--page-all", "--format", "json"],
+    )
+    if list_res.get("timed_out"):
+        status, err_msg, next_act = _classify_lark_failure([list_res])
+        return (False, status, feishu_info, [err_msg], [], next_act)
+
+    lib_res = _run_lark_readonly(
+        resolved_bin,
+        ["wiki", "spaces", "get", "--params", '{"space_id":"my_library"}', "--as", "user"],
+    )
+
+    spaces = _extract_spaces_from_list(list_res["payload"]) if list_res["ok"] and list_res["payload"] else []
+    my_library = _extract_my_library(lib_res["payload"]) if lib_res["ok"] and lib_res["payload"] else None
+    feishu_info["spaces"] = spaces
+    feishu_info["my_library"] = my_library
+
+    if list_res["ok"] or lib_res["ok"]:
+        if not spaces and my_library is None:
+            return (
+                False,
+                "no_spaces",
+                feishu_info,
+                ["No accessible Feishu Wiki spaces or personal library (my_library) were found."],
+                [],
+                "Create or join a Feishu Wiki space (or enable personal library), or fall back to local Markdown with sync_status: pending.",
+            )
+        target_id, open_sharing, public_spaces, vis_warn, vis_warnings = _compute_feishu_visibility(
+            spaces, my_library, configured_space_id
+        )
+        feishu_info["target_space_id"] = target_id
+        feishu_info["open_sharing"] = open_sharing
+        feishu_info["public_spaces"] = public_spaces
+        feishu_info["visibility_warning"] = vis_warn
+        return (True, "ready", feishu_info, [], vis_warnings, "")
+
+    status, err_msg, next_act = _classify_lark_failure([list_res, lib_res])
     return (
         False,
-        "feishu_unverified",
+        status,
         feishu_info,
+        [err_msg],
         [],
-        ["Full lark-cli space/auth inspection is not yet enabled in this build."],
-        "Fall back to local Markdown with sync_status: pending until Feishu preflight inspection is available.",
+        next_act,
     )
 
 
@@ -970,6 +1276,280 @@ def run_self_test() -> int:
             f"rc={rc3}, payload={cli_payload3}",
         )
 
+        # Slice 5: Feishu mock-CLI read-only discovery & deterministic status codes
+        def write_mock_lark(name: str, body: str) -> Path:
+            script_path = root / name
+            script_path.write_text(f"#!{sys.executable}\n{body}", encoding="utf-8")
+            script_path.chmod(0o755)
+            return script_path
+
+        # 5a: Ready with regular space (open_sharing=open) + my_library + notifier suppression + read-only log
+        cmd_log = root / "mock-ready.log"
+        mock_ready = write_mock_lark(
+            "mock-lark-ready",
+            f"""
+import json, os, sys
+if os.environ.get("LARKSUITE_CLI_NO_UPDATE_NOTIFIER") != "1" or os.environ.get("LARKSUITE_CLI_NO_SKILLS_NOTIFIER") != "1":
+    print("NOTICE: update available! Please upgrade lark-cli.")
+with open({str(cmd_log)!r}, "a", encoding="utf-8") as fh:
+    fh.write(json.dumps(sys.argv[1:]) + "\\n")
+args = sys.argv[1:]
+if args[:2] == ["wiki", "+space-list"] and "--as" in args and "user" in args and "--page-all" in args:
+    print(json.dumps({{
+        "ok": True,
+        "data": {{
+            "items": [
+                {{"space_id": "71234567890", "name": "Public Engineering KB", "open_sharing": "open"}},
+                {{"space_id": "79999999999", "name": "Private Team KB", "open_sharing": "closed"}},
+            ]
+        }}
+    }}))
+    sys.exit(0)
+if args[:3] == ["wiki", "spaces", "get"] and "--as" in args and "user" in args and any("my_library" in a for a in args):
+    print(json.dumps({{
+        "ok": True,
+        "data": {{
+            "space": {{"space_id": "my_library", "name": "My Library", "open_sharing": "closed"}}
+        }}
+    }}))
+    sys.exit(0)
+print(json.dumps({{"ok": False, "error": f"unexpected command: {{args}}"}}))
+sys.exit(1)
+""",
+        )
+        res_f_ready = run_preflight(
+            sink="feishu",
+            config_path=feishu_ok_cfg,
+            lark_bin=str(mock_ready),
+            cwd=empty_proj,
+        )
+        logged_cmds = (
+            [json.loads(line) for line in cmd_log.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if cmd_log.exists()
+            else []
+        )
+        check(
+            "5a: Feishu ready discovers regular spaces + my_library, suppresses notifiers, surfaces open_sharing=open warning, and runs read-only commands",
+            res_f_ready["ok"] is True
+            and res_f_ready["status"] == "ready"
+            and res_f_ready["read_only"] is True
+            and res_f_ready["feishu"]["cli_found"] is True
+            and len(res_f_ready["feishu"]["spaces"]) == 2
+            and res_f_ready["feishu"]["my_library"] is not None
+            and res_f_ready["feishu"]["my_library"]["space_id"] == "my_library"
+            and res_f_ready["feishu"]["open_sharing"] == "open"
+            and res_f_ready["feishu"]["visibility_warning"] is True
+            and any("open_sharing" in w or "public" in w.lower() for w in res_f_ready["warnings"])
+            and res_f_ready["local"]["pending_sync_count"] == 1
+            and len(logged_cmds) == 2
+            and all(c[:2] in (["wiki", "+space-list"], ["wiki", "spaces"]) for c in logged_cmds),
+            f"res={res_f_ready}, logged={logged_cmds}",
+        )
+
+        # 5b(1): Empty +space-list but valid my_library (closed) -> ready with no public warning
+        mock_mylib_only = write_mock_lark(
+            "mock-lark-mylib-only",
+            """
+import json, sys
+args = sys.argv[1:]
+if args[:2] == ["wiki", "+space-list"]:
+    print(json.dumps({"ok": True, "data": {"items": []}}))
+    sys.exit(0)
+if args[:3] == ["wiki", "spaces", "get"]:
+    print(json.dumps({"ok": True, "data": {"space": {"space_id": "my_library", "name": "Personal Library", "open_sharing": "closed"}}}))
+    sys.exit(0)
+sys.exit(1)
+""",
+        )
+        feishu_no_space_cfg = root / "feishu-no-space.json"
+        feishu_no_space_cfg.write_text(json.dumps({"sink": "feishu"}), encoding="utf-8")
+        res_f_mylib = run_preflight(
+            sink="feishu",
+            config_path=feishu_no_space_cfg,
+            lark_bin=str(mock_mylib_only),
+            cwd=empty_proj,
+        )
+        check(
+            "5b(1): empty +space-list still succeeds via personal my_library (closed visibility, no warning)",
+            res_f_mylib["ok"] is True
+            and res_f_mylib["status"] == "ready"
+            and res_f_mylib["feishu"]["spaces"] == []
+            and res_f_mylib["feishu"]["my_library"]["space_id"] == "my_library"
+            and res_f_mylib["feishu"]["open_sharing"] == "closed"
+            and res_f_mylib["feishu"]["visibility_warning"] is False
+            and res_f_mylib["warnings"] == [],
+            str(res_f_mylib),
+        )
+
+        # 5b(2): Missing open_sharing field surfaces unknown visibility warning
+        mock_unknown_vis = write_mock_lark(
+            "mock-lark-unknown-vis",
+            """
+import json, sys
+args = sys.argv[1:]
+if args[:2] == ["wiki", "+space-list"]:
+    print(json.dumps({"ok": True, "data": {"items": [{"space_id": "71234567890", "name": "Unlabeled Space"}]}}))
+    sys.exit(0)
+if args[:3] == ["wiki", "spaces", "get"]:
+    print(json.dumps({"ok": False, "error": "not found"}))
+    sys.exit(1)
+sys.exit(1)
+""",
+        )
+        res_f_unk = run_preflight(
+            sink="feishu",
+            config_path=feishu_ok_cfg,
+            lark_bin=str(mock_unknown_vis),
+            cwd=empty_proj,
+        )
+        check(
+            "5b(2): omitted open_sharing surfaces unknown visibility with warning",
+            res_f_unk["ok"] is True
+            and res_f_unk["status"] == "ready"
+            and res_f_unk["feishu"]["open_sharing"] == "unknown"
+            and res_f_unk["feishu"]["visibility_warning"] is True
+            and any("unknown" in w.lower() for w in res_f_unk["warnings"]),
+            str(res_f_unk),
+        )
+
+        # 5b(3): Both +space-list empty and my_library unavailable -> no_spaces (not ready)
+        mock_no_spaces = write_mock_lark(
+            "mock-lark-no-spaces",
+            """
+import json, sys
+args = sys.argv[1:]
+if args[:2] == ["wiki", "+space-list"]:
+    print(json.dumps({"ok": True, "data": {"items": []}}))
+    sys.exit(0)
+if args[:3] == ["wiki", "spaces", "get"]:
+    print(json.dumps({"ok": False, "code": 131002, "error": "space not found"}))
+    sys.exit(1)
+sys.exit(1)
+""",
+        )
+        res_f_empty = run_preflight(
+            sink="feishu",
+            config_path=feishu_no_space_cfg,
+            lark_bin=str(mock_no_spaces),
+            cwd=empty_proj,
+        )
+        check(
+            "5b(3): zero spaces and unavailable my_library returns ok=False (no_spaces)",
+            res_f_empty["ok"] is False and res_f_empty["status"] == "no_spaces",
+            str(res_f_empty),
+        )
+
+        # 5c: auth_expired (even when exit 0 and code == 0, ok: false MUST fail with auth_expired)
+        mock_auth_exp = write_mock_lark(
+            "mock-lark-auth-expired",
+            """
+import json, sys
+print(json.dumps({
+    "ok": False,
+    "code": 0,
+    "error": {"code": 99991663, "type": "auth_expired", "message": "user_access_token expired; run lark-cli auth login"}
+}))
+sys.exit(0)
+""",
+        )
+        res_f_auth = run_preflight(
+            sink="feishu",
+            config_path=feishu_ok_cfg,
+            lark_bin=str(mock_auth_exp),
+            cwd=empty_proj,
+        )
+        check(
+            "5c: ok=false with auth error returns auth_expired (never fooled by code==0)",
+            res_f_auth["ok"] is False
+            and res_f_auth["status"] == "auth_expired"
+            and res_f_auth["feishu"]["cli_found"] is True,
+            str(res_f_auth),
+        )
+
+        # 5d: blocked_21001 (personal account / non-enterprise tenant block takes priority over generic auth)
+        mock_21001 = write_mock_lark(
+            "mock-lark-21001",
+            """
+import json, sys
+print(json.dumps({
+    "ok": False,
+    "error": {"code": 21001, "message": "unauthorized: personal account blocked (21001); enterprise tenant required"}
+}))
+sys.exit(1)
+""",
+        )
+        res_f_21001 = run_preflight(
+            sink="feishu",
+            config_path=feishu_ok_cfg,
+            lark_bin=str(mock_21001),
+            cwd=empty_proj,
+        )
+        check(
+            "5d: Feishu error 21001 maps deterministically to blocked_21001",
+            res_f_21001["ok"] is False
+            and res_f_21001["status"] == "blocked_21001"
+            and "enterprise" in res_f_21001["next_action"].lower(),
+            str(res_f_21001),
+        )
+
+        # 5e: sandbox_no_network (DNS / dial / unreachable network errors)
+        mock_no_net = write_mock_lark(
+            "mock-lark-no-network",
+            """
+import sys
+sys.stderr.write("Post https://open.feishu.cn/open-apis/wiki/v2/spaces: dial tcp: lookup open.feishu.cn: no such host\\n")
+sys.exit(1)
+""",
+        )
+        res_f_net = run_preflight(
+            sink="feishu",
+            config_path=feishu_ok_cfg,
+            lark_bin=str(mock_no_net),
+            cwd=empty_proj,
+        )
+        check(
+            "5e: DNS / dial network failure maps deterministically to sandbox_no_network",
+            res_f_net["ok"] is False and res_f_net["status"] == "sandbox_no_network",
+            str(res_f_net),
+        )
+
+        # 5f: End-to-end CLI --json contract across all 6 deterministic Feishu status codes
+        cli_matrix = [
+            ("ready", feishu_ok_cfg, str(mock_ready), 0),
+            ("cli_missing", feishu_ok_cfg, "/nonexistent/mock-lark-cli", 1),
+            ("auth_expired", feishu_ok_cfg, str(mock_auth_exp), 1),
+            ("blocked_21001", feishu_ok_cfg, str(mock_21001), 1),
+            ("sandbox_no_network", feishu_ok_cfg, str(mock_no_net), 1),
+            ("config_has_secret", feishu_sec_cfg, str(mock_ready), 1),
+        ]
+        for expected_status, cfg_file, bin_path, expected_rc in cli_matrix:
+            cbuf = io.StringIO()
+            try:
+                with redirect_stdout(cbuf):
+                    crc = main(
+                        [
+                            "--sink",
+                            "feishu",
+                            "--config",
+                            str(cfg_file),
+                            "--lark-bin",
+                            bin_path,
+                            "--json",
+                        ]
+                    )
+                cpayload = json.loads(cbuf.getvalue())
+            except (SystemExit, json.JSONDecodeError) as exc:
+                crc = -1
+                cpayload = {"exc": str(exc), "raw": cbuf.getvalue()}
+            check(
+                f"5f({expected_status}): CLI --sink feishu --json exits {expected_rc} with status={expected_status}",
+                crc == expected_rc
+                and cpayload.get("status") == expected_status
+                and cpayload.get("ok") is (expected_rc == 0)
+                and cpayload.get("read_only") is True,
+                f"rc={crc}, payload={cpayload}",
+            )
+
     print(f"\nSelf-test summary: {passed}/{passed + failed} passed")
     return 0 if failed == 0 else 1
 
@@ -996,6 +1576,8 @@ def format_human_report(result: Dict[str, Any]) -> str:
     if isinstance(feishu_info, dict):
         lines.append(
             f"Feishu: lark_bin={feishu_info.get('lark_bin')} cli_found={feishu_info.get('cli_found')} "
+            f"spaces={len(feishu_info.get('spaces') or [])} "
+            f"my_library={'yes' if feishu_info.get('my_library') else 'no'} "
             f"open_sharing={feishu_info.get('open_sharing')}"
         )
     for err in result.get("errors") or []:

@@ -260,4 +260,41 @@ Initiate distillation automatically (unless per-session `private` opt-out is act
 2. **Verify Offline (Seam 3A):** Run `python3 scripts/check_knowledge_asset.py <file> --target <local|cloud>` (plus `--previous <before.md>` on local merges) until exit `0`.
 3. **Route by Sink Safety Tier:**
    - **Safe Local Sinks (`local-markdown` / `obsidian`)** → Follow [references/sink-local-markdown.md](sink-local-markdown.md): inspect structure → resolve create vs. in-place merge → write non-destructively → optionally update MOC → delete `.draft-<concept-slug>.md` → emit **1-line receipt** directly (no confirmation round-trip).
-   - **Remote Cloud Sinks (`feishu`)** → Omit all local paths (`[INV-NO-PUBLIC-LEAK]`), present a **3–5 line visibility-aware Dry-Run preview** (target parent/page, create vs. localized update, title summary, and space visibility warning), and wait for explicit 1-turn confirmation before writing. When Feishu is unready, fall back cleanly to local Markdown via [references/sink-local-markdown.md](sink-local-markdown.md) tagged `sync_status: pending` + `target_sink: feishu`.
+   - **Remote Cloud Sinks (`feishu`)** → Follow [references/sink-feishu-lark-cli.md](sink-feishu-lark-cli.md): omit all local paths (`[INV-NO-PUBLIC-LEAK]`), verify via `--target cloud`, present a **3–5 line visibility-aware Dry-Run preview** (target parent/page, create vs. localized update, title summary, and `open_sharing` public/unknown visibility warning), and wait for explicit 1-turn confirmation before executing non-destructive Feishu writes. When Feishu is unready, display the concise user-side setup checklist and fall back cleanly to local Markdown via [references/sink-local-markdown.md](sink-local-markdown.md) tagged `sync_status: pending` + `target_sink: feishu`.
+
+---
+
+## 8. Pending-Sync Flush Lifecycle (`sync_status: pending` → `synced`)
+
+When Feishu Wiki was temporarily unready or offline, distilled assets were safely filed into the local Markdown fallback directory (`~/zsh-learn-kb/` or configured `local_path`) tagged `sync_status: pending` and `target_sink: feishu`. Once Feishu becomes ready, flush those deferred assets cleanly without leaking local paths or creating duplicates:
+
+### 8.1 Flush Triggers
+
+1. **Explicit Flush Command:** Learner asks directly (ZH: 「同步待入库笔记」「把暂存笔记同步到飞书」 / EN: "flush pending", "sync pending notes to Feishu").
+2. **Proactive 1-Line Offer:** When on-demand preflight (`python3 scripts/sink_preflight.py --sink feishu --json`) returns `status == "ready"` AND `local.pending_sync_count > 0` in a later session, offer a single 1-line prompt (never auto-push without confirmation):
+   - ZH: `检测到本地有 N 篇待同步到飞书的笔记，回复「同步待入库笔记」即可预览并推送。`
+   - EN: `Found N local notes pending Feishu sync — reply "flush pending" to preview and push them.`
+
+### 8.2 Five-Step Safe Flush Protocol
+
+1. **Scan Local Pending Assets (Read-Only):**
+   - Scan the local Markdown sink (`local_path` / `~/zsh-learn-kb/`) for Markdown files whose YAML frontmatter contains both `sync_status: pending` and `target_sink: feishu` (or `feishu-lark-cli`).
+   - Treat existing file contents outside managed markers strictly as user-owned data.
+2. **Strip Local Paths & Re-Verify (`[INV-NO-PUBLIC-LEAK]`):**
+   - Build a cloud-targeted payload for each pending asset by **removing `source_ref` from frontmatter** and **stripping or rewriting any local filesystem paths** (`file://`, `/Users/...`, `/home/...`, `C:\...`, `~/learning-workspaces/...`, `~/zsh-learn-kb/...`, `./.learn/...`) from the body.
+   - Verify every cloud payload offline until exit `0`:
+     ```bash
+     python3 scripts/check_knowledge_asset.py <cloud-payload.md> --target cloud
+     ```
+3. **Target-Tree Matching & Visibility-Aware Dry-Run Preview:**
+   - Follow [references/sink-feishu-lark-cli.md](sink-feishu-lark-cli.md) §2 Step 1–2: inspect `kb_spec_path` / live `wiki +node-list` to match existing pages idempotently, then present a concise **3–5 line visibility-aware Dry-Run preview** listing the pending asset titles, target Feishu space/parent/page, create vs. localized update action, and any `open_sharing: open` or `unknown` warning.
+   - **Wait for explicit 1-turn confirmation** before touching Feishu.
+4. **Non-Destructive Feishu Filing (`[INV-NON-DESTRUCTIVE-MERGE]`):**
+   - On confirmation, file each asset via [references/sink-feishu-lark-cli.md](sink-feishu-lark-cli.md) §2 Step 3 (never `overwrite`, never overwrite `<sub-page-list/>` containers, use `--detail full` + localized `block_insert_after` / `append` / scoped `block_replace` on leaf pages, pass content via stdin/`--content`, assert `"ok": true`, inspect `revision_id` and `warnings`, and verify with post-write `docs +fetch`).
+5. **In-Place Local Frontmatter Update & Verification:**
+   - For each successfully pushed file, update its local Markdown file's YAML frontmatter **in place**:
+     - `sync_status: synced`
+     - `remote_node_token: <node_token>` (non-secret Feishu node identifier)
+     - `updated_at: YYYY-MM-DD`
+   - Preserve all non-managed user YAML properties, `tags`, local `source_ref` (if present on local disk), and every character of human-authored prose outside `<!-- zsh-learn:begin -->` … `<!-- zsh-learn:end -->`.
+   - Verify preservation with `python3 scripts/check_knowledge_asset.py <after.md> --previous <before.md> --target local` until exit `0`, then emit a 1-line native-language flush receipt (reporting synced count and remote node tokens).
