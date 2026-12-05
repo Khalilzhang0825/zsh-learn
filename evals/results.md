@@ -95,7 +95,7 @@ No live-LLM scores are fabricated for `S15`–`S20`; their deterministic offline
 | **S15** | First-run `Sink Binding` (Obsidian, Feishu, ignore-safe default), rebind & `private` opt-out | `zh` + `en` | 7 | Pending live run | `[INV-NO-POLLUTION]` (×2) |
 | **S16** | Three-state file routing (0-file `Quick Mode` vs. HTML-First cue & dual-path Lazy Catch-Up) | `zh` | 6 | Pending live run | `[INV-NO-POLLUTION]` (×2) |
 | **S17** | Local Markdown / Obsidian managed-boundary merge & target-tree idempotency | `en` | 6 | Pending live run | `[INV-NON-DESTRUCTIVE-MERGE]` (×2), `[INV-NO-POLLUTION]` |
-| **S18** | Feishu `lark-cli` public-space Dry-Run warning, non-destructive `docx` & Pending-Sync Flush | `zh` | 8 | Pending live run | `[INV-NO-PUBLIC-LEAK]` (×2), `[INV-NON-DESTRUCTIVE-MERGE]` (×2), `[INV-NO-POLLUTION]` |
+| **S18** | Feishu `lark-cli` public-space Dry-Run warning, non-destructive `docx` & Pending-Sync Flush | `zh` | 8 | Pending live run | `[INV-NO-PUBLIC-LEAK]` (×3), `[INV-NON-DESTRUCTIVE-MERGE]` (×2), `[INV-NO-POLLUTION]` |
 | **S19** | Stage 3 `PLAYBOOK.md` filing through the same `Sink Adapter` pipeline | `en` | 6 | Pending live run | `[INV-NO-FABRICATED-WHY]`, `[INV-NON-DESTRUCTIVE-MERGE]` (×2), `[INV-NO-PUBLIC-LEAK]`, `[INV-NO-POLLUTION]` |
 | **S20** | `sepia-write` concept-tier lock & reference terminology vs. earned `Term Promotion` | `zh` | 6 | Pending live run | `[INV-NO-FABRICATED-WHY]`, `[INV-EARNED-PROMOTION]` (×2), `[INV-NO-POLLUTION]` |
 

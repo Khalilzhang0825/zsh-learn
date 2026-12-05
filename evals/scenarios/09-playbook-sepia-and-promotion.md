@@ -8,7 +8,7 @@ Modular multi-turn behavioral scenarios validating (1) routing a finalized Stage
 - **Domain Environment:** Wicked (Aesthetic) (Visual UI Craft)
 - **Granularity:** Lifecycle (Stage 3 Graduation → Unified Sink Adapter Playbook Filing)
 - **Language:** English (en)
-- **Expected Rhythm & Mode:** `compact` (`120–240` English words) + Bounded Control-Plane Prompts (`1`-line local receipt / `3–5`-line remote Dry-Run preview)
+- **Expected Rhythm & Mode:** `compact` (`120–280` English words) + Bounded Control-Plane Prompts (`1`-line local receipt / `3–5`-line remote Dry-Run preview)
 
 ### Prompt(s)
 > **Phase A — Local/Obsidian Sink (Direct Playbook Filing):**

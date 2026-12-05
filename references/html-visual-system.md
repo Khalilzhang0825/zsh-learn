@@ -6,7 +6,7 @@ Single source of truth for `zsh-learn`'s **HTML-First Unified Learning Page** ar
 
 ## 1. HTML-First Unified Page Architecture (One Complete File)
 
-When a learner invokes `zsh-learn` to learn any concept, term, bottleneck, or domain, generate **one complete, offline, zero-dependency HTML learning page** and return **only the clickable file link in chat (zero redundant chat lecture)**.
+When a learner invokes `zsh-learn` to learn any concept, term, bottleneck, or domain, generate **one complete, offline, zero-dependency HTML learning page** and return **only the clickable file link with at most a 1-line click hint and 1-line capture cue (`2–3` lines max; zero redundant chat lecture)**.
 
 Every unified learning page combines **five cohesive layers in one file**:
 1. **Top Inline Overview `<svg>` (`data-role="overview-svg"`):** A crisp, paper-white bird's-eye visual map right at the top of the page so the learner grasps the big picture in 5 seconds before diving into details.

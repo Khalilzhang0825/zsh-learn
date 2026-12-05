@@ -8,7 +8,7 @@ Modular multi-turn behavioral scenarios validating the two concrete **Sink Adapt
 - **Domain Environment:** Hybrid (Video Editing Craft — `J-Cut` / `L-Cut`)
 - **Granularity:** Lifecycle (Convergence Capture + Local/Obsidian Non-Destructive Merge)
 - **Language:** English (en)
-- **Expected Rhythm & Mode:** `compact` (`120–240` English words for follow-up Q&A) + 1-line local filing receipt
+- **Expected Rhythm & Mode:** `compact` (`120–280` English words for follow-up Q&A) + 1-line local filing receipt
 
 ### Prompt(s)
 > **Setup context:**

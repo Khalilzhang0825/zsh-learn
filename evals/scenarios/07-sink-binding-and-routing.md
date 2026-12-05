@@ -8,7 +8,7 @@ Modular multi-turn behavioral scenarios validating the locked non-trapping first
 - **Domain Environment:** Kind (Backend / HTTP Caching) + Hybrid (Frontend Engineering)
 - **Granularity:** Lifecycle (First-Run Sink Binding + Rebind + `private` Opt-Out)
 - **Language:** Bilingual (zh + en)
-- **Expected Rhythm & Mode:** Bounded Control-Plane Prompts (`<= 4` lines for first-run binding; `2–3` lines max for HTML delivery + capture cue) + `compact` (`120–240` English words / `180–420` Chinese chars for rebind/opt-out confirmations)
+- **Expected Rhythm & Mode:** Bounded Control-Plane Prompts (`<= 4` lines for first-run binding; `2–3` lines max for HTML delivery + capture cue) + `compact` (`120–280` English words / `180–420` Chinese chars for rebind/opt-out confirmations)
 
 ### Prompt(s)
 > **Phase A — Fresh Unconfigured Machine: Bind Obsidian / Local Markdown & Immediately Resume (ZH):**

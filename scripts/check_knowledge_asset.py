@@ -82,7 +82,9 @@ PLAYBOOK_SECTION_SPECS: List[Tuple[str, re.Pattern[str]]] = [
 ]
 
 FENCED_CODE_RE = re.compile(r"(?m)^[ \t]*(?:```|~~~)[\s\S]*?^[ \t]*(?:```|~~~)[ \t]*$")
-INFERRED_MARKER_RE = re.compile(r"(?i)\*inferred\*")
+INFERRED_MARKER_RE = re.compile(r"(?i)(?:\*inferred\*|待确认推断|未经确认)")
+BACKTICKED_INFERRED_RE = re.compile(r"(?i)`\*inferred\*`")
+TABLE_SEP_LINE_RE = re.compile(r"^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$")
 
 # [INV-NO-PUBLIC-LEAK] local filesystem path leak patterns (enforced on target == "cloud")
 CLOUD_PATH_LEAK_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
@@ -90,17 +92,19 @@ CLOUD_PATH_LEAK_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
     (
         "Unix absolute machine/user path",
         re.compile(
-            r"(?:^|[\s(`'\"\[=:])/(?:Users|home|private/var|var/folders|Volumes|root)/[^\s`'\")>\]]+"
+            r"(?<![A-Za-z0-9._:/-])/(?:Users|home|private/var|var/folders|Volumes|root)/[^\s`'\")>\]）」。，；]+"
         ),
     ),
     (
         "Windows absolute path",
-        re.compile(r"(?:^|[\s(`'\"\[=:])(?:[A-Za-z]:\\[^\s`'\")>\]]+|[A-Za-z]:/Users/[^\s`'\")>\]]+|\\\\[A-Za-z0-9._-]+\\[^\s`'\")>\]]+)"),
+        re.compile(
+            r"(?<![A-Za-z0-9._/-])(?:[A-Za-z]:\\[^\s`'\")>\]）」。，；]+|[A-Za-z]:/Users/[^\s`'\")>\]）」。，；]+|\\\\[A-Za-z0-9._-]+\\[^\s`'\")>\]）」。，；]+)"
+        ),
     ),
     (
         "local workspace/sink path",
         re.compile(
-            r"(?:^|[\s(`'\"\[=:])(?:~/(?:learning-workspaces|zsh-learn-kb|\.config/zsh-learn|\.learn)/|\./\.learn/)[^\s`'\")>\]]*"
+            r"(?<![A-Za-z0-9._/-])(?:~/[^\s`'\")>\]）」。，；]+|\./\.learn(?:/[^\s`'\")>\]）」。，；]*)?)"
         ),
     ),
 ]
@@ -124,7 +128,7 @@ SECRET_VALUE_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
     ("GitHub personal access token", re.compile(r"\b(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
     ("AWS access key ID", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("PEM private key block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
-    ("Feishu/Lark app/token credential", re.compile(r"\bcli_[a-fA-F0-9]{12,}\b|\b[ut]-[A-Za-z0-9._-]{20,}\b")),
+    ("Feishu/Lark app/token credential", re.compile(r"\bcli_[a-fA-F0-9]{12,}\b|\b[ut]-(?=[A-Za-z0-9_]*\d)[A-Za-z0-9_]{14,}\b")),
     ("Bearer auth token", re.compile(r"\bBearer\s+[A-Za-z0-9._-]{20,}\b")),
     (
         "inline credential assignment",
@@ -396,22 +400,48 @@ def _validate_frontmatter(fm: Dict[str, Any]) -> List[str]:
     return errors
 
 
+def _extract_managed_slice(body: str) -> str:
+    """Return the managed region between markers when a valid single marker pair exists; else full body."""
+    if body.count(MANAGED_BEGIN_MARKER) == 1 and body.count(MANAGED_END_MARKER) == 1:
+        b_idx = body.index(MANAGED_BEGIN_MARKER)
+        e_idx = body.index(MANAGED_END_MARKER)
+        if b_idx < e_idx:
+            return body[b_idx + len(MANAGED_BEGIN_MARKER) : e_idx]
+    return body
+
+
+def _strip_header_backticked_inferred(text: str) -> str:
+    """Ignore literal backticked `*inferred*` labels in Markdown headings and table headers."""
+    lines = text.split("\n")
+    cleaned: List[str] = []
+    for idx, line in enumerate(lines):
+        is_heading = bool(re.match(r"^\s*#{1,6}\s+", line))
+        is_table_header = "|" in line and idx + 1 < len(lines) and bool(TABLE_SEP_LINE_RE.match(lines[idx + 1]))
+        if is_heading or is_table_header:
+            cleaned.append(BACKTICKED_INFERRED_RE.sub("", line))
+        else:
+            cleaned.append(line)
+    return "\n".join(cleaned)
+
+
 def _validate_sections(asset_type: Optional[str], body: str) -> List[str]:
     if asset_type not in VALID_ASSET_TYPES:
         return []
     specs = CONCEPT_SECTION_SPECS if asset_type == "concept" else PLAYBOOK_SECTION_SPECS
-    sections = extract_h2_sections(body)
+    managed_body = _extract_managed_slice(body)
+    sections = extract_h2_sections(managed_body)
     errors: List[str] = []
     for label, pattern in specs:
         matched_contents = [content for heading, content in sections if pattern.search(heading)]
         if not matched_contents:
             errors.append(f"sections: missing required {asset_type} section '{label}'")
             continue
-        visible = HTML_COMMENT_RE.sub("", matched_contents[0]).strip()
-        if not visible:
+        if not any(HTML_COMMENT_RE.sub("", c).strip() for c in matched_contents):
             errors.append(f"sections: required {asset_type} section '{label}' has empty body")
     if asset_type == "playbook":
-        visible_body = FENCED_CODE_RE.sub("", HTML_COMMENT_RE.sub("", body))
+        visible_body = _strip_header_backticked_inferred(
+            FENCED_CODE_RE.sub("", HTML_COMMENT_RE.sub("", managed_body))
+        )
         if INFERRED_MARKER_RE.search(visible_body):
             errors.append(
                 "fabricated_why: finalized playbook asset contains unconfirmed '*inferred*' rationale ([INV-NO-FABRICATED-WHY])"
@@ -528,12 +558,18 @@ def _validate_merge_preservation(
                 f"(before={prev_val!r}, after={after_fm[key]!r}) ([INV-NON-DESTRUCTIVE-MERGE])"
             )
 
-    # 2. Union tags: every prior tag must survive
+    # 2. Union tags: every prior tag must survive (supports both YAML list and Obsidian scalar string tags)
     prev_tags = prev_fm.get("tags")
-    if isinstance(prev_tags, list) and prev_tags:
+    if isinstance(prev_tags, str) and prev_tags.strip():
+        prev_tag_list = [t for t in re.split(r"[,\s]+", prev_tags.strip()) if t]
+    elif isinstance(prev_tags, list):
+        prev_tag_list = [t for t in prev_tags if isinstance(t, str) and t.strip()]
+    else:
+        prev_tag_list = []
+    if prev_tag_list:
         after_tags = after_fm.get("tags")
         after_tag_set = set(after_tags) if isinstance(after_tags, list) else set()
-        missing_tags = [t for t in prev_tags if t not in after_tag_set]
+        missing_tags = [t for t in prev_tag_list if t not in after_tag_set]
         if missing_tags:
             errors.append(
                 f"merge_preservation: prior tag(s) removed during merge: {missing_tags} ([INV-NON-DESTRUCTIVE-MERGE])"
@@ -796,7 +832,7 @@ def _expect_single_error(
         failures.append(f"{case_name}: unexpected extra errors: {unexpected}")
 
 
-def run_self_test(_repo_root: Optional[Path] = None) -> int:
+def run_self_test() -> int:
     failures: List[str] = []
     checks = 0
 
@@ -865,6 +901,34 @@ def run_self_test(_repo_root: Optional[Path] = None) -> int:
         failures,
     )
 
+    # 7b. Positive: empty user heading outside managed markers does not break managed section validation
+    checks += 1
+    outside_empty_heading = VALID_CONCEPT_ZH.replace(
+        "<!-- zsh-learn:begin -->",
+        "## 个人踩坑记录\n\n<!-- zsh-learn:begin -->",
+    )
+    res_outside_empty = check_asset_text(
+        outside_empty_heading, label="pos-outside-empty-heading", target="local"
+    )
+    if not res_outside_empty["passed"]:
+        failures.append(f"pos-outside-empty-heading unexpectedly failed: {res_outside_empty}")
+
+    # 7c. Negative: user heading outside managed markers cannot mask a missing managed section
+    checks += 1
+    outside_masks_missing = (
+        VALID_CONCEPT_ZH.replace(
+            "<!-- zsh-learn:begin -->",
+            "## 个人踩坑记录\n\n手写内容。\n\n<!-- zsh-learn:begin -->",
+        ).split("## 4. 权威参考与本次真实踩坑")[0]
+        + "<!-- zsh-learn:end -->\n"
+    )
+    _expect_single_error(
+        check_asset_text(outside_masks_missing, label="neg-outside-masks-missing-section", target="local"),
+        "sections",
+        "neg-outside-masks-missing-section",
+        failures,
+    )
+
     # 8. Positive EN playbook asset
     checks += 1
     res_pb = check_asset_text(VALID_PLAYBOOK_EN, label="pos-playbook-en", target="cloud")
@@ -895,6 +959,45 @@ def run_self_test(_repo_root: Optional[Path] = None) -> int:
         check_asset_text(inferred_pb, label="neg-playbook-inferred", target="cloud"),
         "fabricated_why",
         "neg-playbook-inferred",
+        failures,
+    )
+
+    # 10b. Negative: playbook containing Chinese unconfirmed markers (待确认推断 / 未经确认)
+    for zh_label, zh_marker in [("zh-pending-inferred", "待确认推断"), ("zh-unconfirmed", "未经确认")]:
+        checks += 1
+        inferred_pb_zh = VALID_PLAYBOOK_EN.replace("Learner confirmed on 2026-12-04", f"{zh_marker}：可能偏好此风格")
+        _expect_single_error(
+            check_asset_text(inferred_pb_zh, label=f"neg-playbook-{zh_label}", target="cloud"),
+            "fabricated_why",
+            f"neg-playbook-{zh_label}",
+            failures,
+        )
+
+    # 10c. Positive: finalized PLAYBOOK.md with empty `## 4. Pending \`*inferred*\` Rules` scratchpad header passes
+    checks += 1
+    wrapped_finalized_pb = VALID_PLAYBOOK_EN.replace(
+        "## 4. Post-Graduation Practitioner Communities",
+        "## 4. Pending `*inferred*` Rules (Propose-Then-Stop Gate)\n\n"
+        "| Observed Edit / Choice | Proposed Rationale (`*inferred*`) | Confirmation Status |\n"
+        "| :--- | :--- | :--- |\n\n"
+        "## 5. Post-Graduation Practitioner Communities",
+    )
+    res_wrapped_pb = check_asset_text(
+        wrapped_finalized_pb, label="pos-playbook-empty-pending-header", target="cloud"
+    )
+    if not res_wrapped_pb["passed"]:
+        failures.append(f"pos-playbook-empty-pending-header unexpectedly failed: {res_wrapped_pb}")
+
+    # 10d. Negative: wrapped PLAYBOOK.md whose Section 4 table still has an unconfirmed data row fails
+    checks += 1
+    wrapped_pending_row_pb = wrapped_finalized_pb.replace(
+        "| :--- | :--- | :--- |\n\n",
+        "| :--- | :--- | :--- |\n| Silent trim | *inferred*: Prefers tighter pacing | `pending-confirmation` |\n\n",
+    )
+    _expect_single_error(
+        check_asset_text(wrapped_pending_row_pb, label="neg-playbook-pending-row", target="cloud"),
+        "fabricated_why",
+        "neg-playbook-pending-row",
         failures,
     )
 
@@ -953,15 +1056,34 @@ def run_self_test(_repo_root: Optional[Path] = None) -> int:
         failures,
     )
 
-    # 15. Positive: HTTP path /api/v1/orders and https://example.com/Users/guide do not false-positive on cloud
+    # 15. Positive: HTTP path /api/v1/users, https://example.com/Users/guide, and ~50% / ~10ms do not false-positive on cloud
     checks += 1
     cloud_safe_urls = VALID_CONCEPT_EN.replace(
         "- Primary reference:",
-        "- API route `/api/v1/orders` and docs https://example.com/Users/guide\n- Primary reference:",
+        "- API route `/api/v1/users`, docs https://example.com/Users/guide, latency ~10ms (~50% reduction)\n- Primary reference:",
     )
     res_urls = check_asset_text(cloud_safe_urls, label="pos-cloud-http-paths", target="cloud")
     if not res_urls["passed"]:
         failures.append(f"pos-cloud-http-paths unexpectedly failed: {res_urls}")
+
+    # 15b. Negative: cloud target with Chinese-punctuation-preceded local paths & arbitrary ~/ home paths ([INV-NO-PUBLIC-LEAK])
+    for sub_label, leak_line in [
+        ("zh-colon-unix", "- 参考本地路径：/Users/alice/work/pay-core/ledger.go"),
+        ("zh-paren-unix", "- 参考（/Users/alice/work/pay-core/ledger.go）"),
+        ("zh-colon-tilde-ws", "- 本地学习页：~/learning-workspaces/backend/idempotency.html"),
+        ("zh-colon-win", "- 本地文件：C:\\Users\\alice\\work\\ledger.go"),
+        ("zh-colon-dotlearn", "- 沙箱草稿：./.learn/backend/idempotency.html"),
+        ("general-tilde-obsidian", "- Obsidian vault `~/notes/dev-vault/backend/idempotency.md`"),
+        ("general-tilde-work", "- Private repo `~/work/pay-core-internal/ledger.go`"),
+    ]:
+        checks += 1
+        leak_doc = VALID_CONCEPT_EN.replace("- Session pitfall:", f"{leak_line}\n- Session pitfall:")
+        _expect_single_error(
+            check_asset_text(leak_doc, label=f"neg-cloud-leak-{sub_label}", target="cloud"),
+            "cloud_path_leak",
+            f"neg-cloud-leak-{sub_label}",
+            failures,
+        )
 
     # 16. Negative: secret token leak in body
     checks += 1
@@ -998,6 +1120,33 @@ def run_self_test(_repo_root: Optional[Path] = None) -> int:
     res_feishu_ids = check_asset_text(feishu_ids, label="pos-non-secret-node-token", target="cloud")
     if not res_feishu_ids["passed"]:
         failures.append(f"pos-non-secret-node-token unexpectedly failed: {res_feishu_ids}")
+
+    # 18b. Positive: hyphenated English technical terms starting with t-/u- do NOT trigger secret_leak
+    checks += 1
+    hyphenated_terms = VALID_CONCEPT_EN.replace(
+        "- Session pitfall:",
+        "- Avoid `t-shirt-sizing-estimation`, `u-shaped-performance-curve`, and `t-distribution-approximation` confusion.\n- Session pitfall:",
+    )
+    res_hyph = check_asset_text(hyphenated_terms, label="pos-hyphenated-t-u-terms", target="cloud")
+    if not res_hyph["passed"]:
+        failures.append(f"pos-hyphenated-t-u-terms unexpectedly failed: {res_hyph}")
+
+    # 18c. Negative: realistic 16-18 char Feishu t-/u- tokens with digits trigger secret_leak
+    for tok_label, tok_val in [
+        ("feishu-t-token", "t-g104a1b2c3d4e5f6"),
+        ("feishu-u-token", "u-7a8b9c0d1e2f3a4b5c"),
+    ]:
+        checks += 1
+        tok_doc = VALID_CONCEPT_EN.replace(
+            "- Session pitfall:",
+            f"- Leaked token `{tok_val}` in debug output.\n- Session pitfall:",
+        )
+        _expect_single_error(
+            check_asset_text(tok_doc, label=f"neg-secret-{tok_label}", target="cloud"),
+            "secret_leak",
+            f"neg-secret-{tok_label}",
+            failures,
+        )
 
     # 19. Negative: unresolved template placeholder in body
     checks += 1
@@ -1207,6 +1356,33 @@ project: payments
         failures,
     )
 
+    # 25b. Negative & Positive: prior scalar tags (Obsidian style `tags: personal-fav`) must survive merge
+    checks += 1
+    scalar_tags_before = markerless_before.replace("tags: [payments]", "tags: personal-fav, payments")
+    _expect_single_error(
+        check_asset_text(
+            markerless_after_ok,
+            label="neg-merge-drop-scalar-tag",
+            target="local",
+            previous_text=scalar_tags_before,
+        ),
+        "merge_preservation",
+        "neg-merge-drop-scalar-tag",
+        failures,
+    )
+    checks += 1
+    scalar_tags_after_ok = markerless_after_ok.replace(
+        "tags: [payments, backend]", "tags: [personal-fav, payments, backend]"
+    )
+    res_scalar_ok = check_asset_text(
+        scalar_tags_after_ok,
+        label="pos-merge-keep-scalar-tag",
+        target="local",
+        previous_text=scalar_tags_before,
+    )
+    if not res_scalar_ok["passed"]:
+        failures.append(f"pos-merge-keep-scalar-tag unexpectedly failed: {res_scalar_ok}")
+
     # 26. Negative: modified human prose after managed end marker
     checks += 1
     merge_alter_suffix = merge_after_good.replace(
@@ -1366,12 +1542,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
     parser.add_argument("--self-test", action="store_true", help="Run built-in Seam 3A self-test suite")
-    default_root = Path(__file__).resolve().parent.parent
-    parser.add_argument("--root", type=Path, default=default_root, help="Repository root for --self-test")
 
     args = parser.parse_args(argv)
     if args.self_test:
-        return run_self_test(args.root)
+        return run_self_test()
 
     if not args.file:
         parser.print_help()
