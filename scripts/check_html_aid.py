@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import subprocess
 import sys
@@ -29,6 +30,32 @@ VOID_ELEMENTS: Set[str] = {
     "source",
     "track",
     "wbr",
+}
+
+SVG_VISIBLE_ELEMENTS: Set[str] = {
+    "rect",
+    "circle",
+    "ellipse",
+    "line",
+    "polyline",
+    "polygon",
+    "path",
+    "text",
+    "use",
+    "image",
+    "foreignobject",
+}
+
+SVG_NON_RENDERED_CONTAINERS: Set[str] = {
+    "defs",
+    "marker",
+    "symbol",
+    "clippath",
+    "mask",
+    "pattern",
+    "lineargradient",
+    "radialgradient",
+    "filter",
 }
 
 # Verified WCAG 2.1 AA token contract from spec.md §5
@@ -103,8 +130,11 @@ class AidHTMLParser(HTMLParser):
         self.has_range_slider: bool = False
         self.border_l4_count: int = 0
         self.declared_layout: Optional[str] = None
+        self.overview_svgs: List[Dict[str, object]] = []
 
         self._stack: List[Tuple[str, Optional[str]]] = []
+        self._active_overview_svg: Optional[Dict[str, object]] = None
+        self._active_overview_svg_stack_idx: Optional[int] = None
         self._in_style: bool = False
         self._in_script: bool = False
         self._script_is_inline_js: bool = False
@@ -161,6 +191,27 @@ class AidHTMLParser(HTMLParser):
             is_js_type = stype in ("", "text/javascript", "application/javascript", "module")
             self._script_is_inline_js = ("src" not in attr_map) and is_js_type
 
+        if (
+            self._active_overview_svg is not None
+            and self._active_overview_svg_stack_idx is not None
+            and tag_l in SVG_VISIBLE_ELEMENTS
+        ):
+            inner_ancestors = self._stack[self._active_overview_svg_stack_idx + 1 :]
+            if not any(anc_tag in SVG_NON_RENDERED_CONTAINERS for anc_tag, _ in inner_ancestors):
+                self._active_overview_svg["graphic_count"] = (
+                    int(self._active_overview_svg["graphic_count"]) + 1  # type: ignore[arg-type]
+                )
+
+        if tag_l == "svg" and attr_map.get("data-role", "").strip().lower() == "overview-svg":
+            entry: Dict[str, object] = {
+                "viewbox": attr_map.get("viewbox", "").strip(),
+                "graphic_count": 0,
+            }
+            self.overview_svgs.append(entry)
+            if self._active_overview_svg is None:
+                self._active_overview_svg = entry
+                self._active_overview_svg_stack_idx = len(self._stack)
+
         if tag_l not in VOID_ELEMENTS:
             self._stack.append((tag_l, elem_id))
 
@@ -169,6 +220,12 @@ class AidHTMLParser(HTMLParser):
         tag_l = tag.lower()
         if tag_l not in VOID_ELEMENTS and self._stack and self._stack[-1][0] == tag_l:
             self._stack.pop()
+            if (
+                self._active_overview_svg_stack_idx is not None
+                and len(self._stack) <= self._active_overview_svg_stack_idx
+            ):
+                self._active_overview_svg = None
+                self._active_overview_svg_stack_idx = None
             if tag_l == "style":
                 self._in_style = False
             elif tag_l == "script":
@@ -194,6 +251,12 @@ class AidHTMLParser(HTMLParser):
             if self._stack[i][0] == tag_l:
                 del self._stack[i:]
                 break
+        if (
+            self._active_overview_svg_stack_idx is not None
+            and len(self._stack) <= self._active_overview_svg_stack_idx
+        ):
+            self._active_overview_svg = None
+            self._active_overview_svg_stack_idx = None
 
     def handle_data(self, data: str) -> None:
         if self._in_style or self._in_script:
@@ -641,8 +704,48 @@ def check_layout_and_slider_hygiene(
     return layout, errors
 
 
+def _is_valid_viewbox(viewbox: str) -> bool:
+    """Return True if viewBox has exactly 4 finite numeric tokens with positive width and height."""
+    cleaned = viewbox.strip()
+    if not cleaned:
+        return False
+    tokens = [tok for tok in re.split(r"[\s,]+", cleaned) if tok]
+    if len(tokens) != 4:
+        return False
+    try:
+        vals = [float(tok) for tok in tokens]
+    except ValueError:
+        return False
+    if not all(math.isfinite(v) for v in vals):
+        return False
+    return vals[2] > 0 and vals[3] > 0
+
+
+def check_overview_svg(parser: AidHTMLParser) -> List[str]:
+    """Check 8: Mandatory non-empty inline <svg data-role='overview-svg'> with valid viewBox."""
+    errors: List[str] = []
+    if not parser.overview_svgs:
+        errors.append('overview_svg: missing required inline <svg data-role="overview-svg">')
+        return errors
+
+    for idx, entry in enumerate(parser.overview_svgs, start=1):
+        viewbox = str(entry.get("viewbox", "")).strip()
+        if not viewbox:
+            errors.append(f'overview_svg: <svg data-role="overview-svg"> #{idx} is missing required viewBox attribute')
+        elif not _is_valid_viewbox(viewbox):
+            errors.append(
+                f'overview_svg: <svg data-role="overview-svg"> #{idx} has invalid viewBox="{viewbox}" (expected 4 finite numbers with positive width and height)'
+            )
+        graphic_count = int(entry["graphic_count"])  # type: ignore[arg-type]
+        if graphic_count <= 0:
+            errors.append(
+                f'overview_svg: <svg data-role="overview-svg"> #{idx} contains no visible graphic elements outside <defs>'
+            )
+    return errors
+
+
 def check_html_text(html_text: str, label: str = "<memory>", layout: str = "auto") -> Dict[str, object]:
-    """Run all 7 Seam 2 contract checks against standalone HTML source text."""
+    """Run all 8 Seam 2 contract checks against standalone HTML source text."""
     parser = AidHTMLParser()
     parser.feed(html_text)
     parser.close()
@@ -660,6 +763,7 @@ def check_html_text(html_text: str, label: str = "<memory>", layout: str = "auto
         parser, raw_css, parser.inline_scripts, layout
     )
     failures.extend(layout_errors)
+    failures.extend(check_overview_svg(parser))
 
     return {
         "file": label,
@@ -759,6 +863,7 @@ def run_self_test(repo_root: Path) -> int:
         ("neg-destructive-slider.html", "essay-flow", "layout_and_slider_hygiene"),
         ("neg-missing-tokens-print.html", "essay-flow", "tokens_and_print"),
         ("neg-split-lab-breakpoint.html", "split-lab", "layout_and_slider_hygiene"),
+        ("neg-missing-overview-svg.html", "essay-flow", "overview_svg"),
     ]
 
     for fname, layout_mode, expected_check in expected_negatives:
@@ -812,6 +917,7 @@ def run_self_test(repo_root: Path) -> int:
 </head>
 <body>
   <main class="col">
+    <svg data-role="overview-svg" viewBox="0 0 200 40" role="img" aria-label="Overview"><rect x="4" y="4" width="192" height="32" fill="var(--bg-subtle)" stroke="var(--border)" /></svg>
     <div id="stage"></div>
     <section id="ctrl">
       <span id="readout" class="num">0</span>
@@ -908,6 +1014,66 @@ def run_self_test(repo_root: Path) -> int:
     res_8c = check_html_text(html_8c, label="regression-js-template-dom-id", layout="essay-flow")
     if not res_8c["passed"]:
         test_failures.append(f"regression-js-template-dom-id unexpectedly failed: {res_8c['failures']}")
+
+    # Regression 9a: empty <svg data-role="overview-svg"> must fail strictly on overview_svg
+    checks_run += 1
+    default_overview = '<svg data-role="overview-svg" viewBox="0 0 200 40" role="img" aria-label="Overview"><rect x="4" y="4" width="192" height="32" fill="var(--bg-subtle)" stroke="var(--border)" /></svg>'
+    html_9a = valid_skeleton.replace(
+        default_overview,
+        '<svg data-role="overview-svg" viewBox="0 0 200 40"></svg>',
+    ).replace("__SCRIPT__", "const slider = document.getElementById('slider');")
+    res_9a = check_html_text(html_9a, label="regression-overview-svg-empty", layout="essay-flow")
+    fails_9a: List[str] = res_9a["failures"]  # type: ignore[assignment]
+    if res_9a["passed"] or not fails_9a or not all(f.startswith("overview_svg:") for f in fails_9a):
+        test_failures.append(f"regression-overview-svg-empty should have failed strictly on overview_svg: {fails_9a}")
+
+    # Regression 9b: self-closing empty overview-svg followed by another non-overview SVG must still fail overview_svg
+    checks_run += 1
+    html_9b = valid_skeleton.replace(
+        default_overview,
+        '<svg data-role="overview-svg" viewBox="0 0 200 40" /><svg viewBox="0 0 100 40"><rect x="0" y="0" width="50" height="20" /></svg>',
+    ).replace("__SCRIPT__", "const slider = document.getElementById('slider');")
+    res_9b = check_html_text(html_9b, label="regression-overview-svg-self-closing", layout="essay-flow")
+    fails_9b: List[str] = res_9b["failures"]  # type: ignore[assignment]
+    if res_9b["passed"] or not fails_9b or not all(f.startswith("overview_svg:") for f in fails_9b):
+        test_failures.append(f"regression-overview-svg-self-closing should have failed strictly on overview_svg: {fails_9b}")
+
+    # Regression 9c: <defs>-only overview-svg (no visible graphic elements) must fail overview_svg
+    checks_run += 1
+    html_9c = valid_skeleton.replace(
+        default_overview,
+        '<svg data-role="overview-svg" viewBox="0 0 200 40"><defs><marker id="ov-m"><path d="M0 0 L5 5" fill="var(--blue)" /></marker></defs></svg>',
+    ).replace("__SCRIPT__", "const slider = document.getElementById('slider');")
+    res_9c = check_html_text(html_9c, label="regression-overview-svg-defs-only", layout="essay-flow")
+    fails_9c: List[str] = res_9c["failures"]  # type: ignore[assignment]
+    if res_9c["passed"] or not fails_9c or not all(f.startswith("overview_svg:") for f in fails_9c):
+        test_failures.append(f"regression-overview-svg-defs-only should have failed strictly on overview_svg: {fails_9c}")
+
+    # Regression 9d: overview-svg missing viewBox must fail strictly on overview_svg
+    checks_run += 1
+    html_9d = valid_skeleton.replace(
+        default_overview,
+        '<svg data-role="overview-svg"><rect x="4" y="4" width="192" height="32" fill="var(--bg-subtle)" /></svg>',
+    ).replace("__SCRIPT__", "const slider = document.getElementById('slider');")
+    res_9d = check_html_text(html_9d, label="regression-overview-svg-missing-viewbox", layout="essay-flow")
+    fails_9d: List[str] = res_9d["failures"]  # type: ignore[assignment]
+    if res_9d["passed"] or not fails_9d or not all(f.startswith("overview_svg:") for f in fails_9d):
+        test_failures.append(
+            f"regression-overview-svg-missing-viewbox should have failed strictly on overview_svg: {fails_9d}"
+        )
+
+    # Regression 9e: overview-svg with non-positive / malformed viewBox must fail strictly on overview_svg
+    checks_run += 1
+    html_9e = valid_skeleton.replace(
+        default_overview,
+        '<svg data-role="overview-svg" viewBox="0 0 0 40"><rect x="4" y="4" width="192" height="32" fill="var(--bg-subtle)" /></svg>',
+    ).replace("__SCRIPT__", "const slider = document.getElementById('slider');")
+    res_9e = check_html_text(html_9e, label="regression-overview-svg-invalid-viewbox", layout="essay-flow")
+    fails_9e: List[str] = res_9e["failures"]  # type: ignore[assignment]
+    if res_9e["passed"] or not fails_9e or not all(f.startswith("overview_svg:") for f in fails_9e):
+        test_failures.append(
+            f"regression-overview-svg-invalid-viewbox should have failed strictly on overview_svg: {fails_9e}"
+        )
 
     # Positive starter SVG blueprint + negative SVG regression
     svg_tpl = repo_root / "templates" / "blueprint-anatomy.svg"

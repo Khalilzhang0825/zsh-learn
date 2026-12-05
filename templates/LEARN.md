@@ -79,7 +79,7 @@ Pull 1 due `active` item on session resume or after every 2 completed micro-unit
 
 | Concept | File Path | Layout (`Essay Flow \| Split Lab`) | Purpose | Last Updated |
 | :--- | :--- | :---: | :--- | :---: |
-| `<Concept>` | `aids/<slug>.html` | `<Essay Flow \| Split Lab>` | `<Dynamic mechanism / AI Slop workbench / lookup>` | `<YYYY-MM-DD>` |
+| `<Concept>` | `<concept-slug>.html` | `<Essay Flow \| Split Lab>` | `<Dynamic mechanism / AI Slop workbench / lookup>` | `<YYYY-MM-DD>` |
 
 ---
 

@@ -73,7 +73,7 @@ Deliver immediate mental-model value on Turn 1 without intake questionnaires. Us
 | **`Hybrid`** *(mechanical floor + judgment ceiling)* | Frontend engineering, talking-head video production, fundamental investing | **Mechanics first (`Kind`)** with complete worked examples | **Judgment second (`Wicked`)** contrasts or cross-case comparisons + Pre-mortem + AI-steering drills |
 
 ### 3.3 Zero-Pollution Learning Workspace, Sandbox Fallback & Dual-Path Resumption (ADR-0002)
-1. **Out-of-Repo Default**: Store persistent workspaces outside active Git repos at `~/learning-workspaces/<topic-slug>/LEARN.md` (from [templates/LEARN.md](../templates/LEARN.md)); generate `PLAYBOOK.md` and `aids/<slug>.html` strictly on demand. Active repo `git status` stays clean.
+1. **Out-of-Repo Default**: Store persistent workspaces outside active Git repos at `~/learning-workspaces/<topic-slug>/LEARN.md` (from [templates/LEARN.md](../templates/LEARN.md)); generate `PLAYBOOK.md` and `<concept-slug>.html` strictly on demand. Active repo `git status` stays clean.
 2. **Deterministic Sandbox Fallback**: If a sandbox blocks external writes, never fail silently and never dump files at the repo root. On first persistence, offer a **1-line binary choice**:
    - **(a)** Isolated `./.learn/<topic-slug>/LEARN.md` (reminding to add `.learn/` to `.gitignore` if inside Git), **or**
    - **(b)** Zero-file **Quick Mode** with a copyable `LEARN.md` snapshot at session end.
