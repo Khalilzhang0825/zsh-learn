@@ -1,6 +1,6 @@
-# Knowledge Capture & Canonical Knowledge Asset Protocol
+# Knowledge Capture, Sink Binding & Canonical Knowledge Asset Protocol
 
-Single source of truth for distilling completed `zsh-learn` learning units and Stage 3 graduation playbooks into platform-neutral **Knowledge Assets**, applying the lightweight technical de-AI writing pass, and verifying output offline via Seam 3A (`scripts/check_knowledge_asset.py`).
+Single source of truth for the end-to-end **Learn → Distill → Knowledge Sink** workflow: locked first-run **Sink Binding**, three-state file routing, proactive **Convergence Capture** + dual-path Lazy Catch-Up, canonical **Knowledge Asset** distillation (both `concept` and Stage 3 `playbook`), lightweight technical de-AI writing pass, optional `sepia-write` composition, and offline Seam 3 verification (`scripts/check_knowledge_asset.py` & `scripts/sink_preflight.py`).
 
 > **Architecture boundary (`ADR-0005`):** The **Learning Workspace** (`~/learning-workspaces/<topic-slug>/`) is the local active learning bench (HTML aids, `LEARN.md`, `PLAYBOOK.md`, quiet drafts). The **Knowledge Sink** is the decoupled long-term personal knowledge base that receives only distilled, reusable **Knowledge Assets**.
 
@@ -158,3 +158,106 @@ python3 scripts/check_knowledge_asset.py --self-test
 | :--- | :--- | :--- |
 | **Hard Error** | `1` (blocks filing) | Missing/invalid YAML frontmatter or required fields; missing/empty required `concept` or `playbook` sections; `*inferred*` in a `playbook` asset; local filesystem path leaks on `--target cloud`; credential/secret patterns; unresolved template placeholders; `--previous` non-destructive merge violations (dropped/altered non-managed YAML keys, removed prior tags, or modified human-authored prose outside managed markers). |
 | **Soft Warning** | `0` (non-blocking) | Chinese/English de-AI cliché phrases detected in prose outside fenced code blocks. |
+
+---
+
+## 5. First-Run `Sink Binding` State Machine, Rebinding & Config Hygiene
+
+**Sink Binding** runs **at most once** across a user's machine—only when no existing sink configuration can be resolved. Every subsequent session skips configuration menus completely and returns to zero-interrogation **Propose-First Onboarding**.
+
+### 5.1 Read-Only Config Probe Order (Always Global First)
+
+Before assuming a user is unconfigured, always probe **read-only** in this exact order (even inside restricted sandboxes):
+1. User-level global config: `~/.config/zsh-learn/config.json`
+2. Sandbox fallback config (only if global config does not exist): `./.learn/config.json`
+
+Invoke the read-only preflight utility strictly **on demand** (first-run binding, explicit rebinding/check, or write/auth recovery—never on every routine turn):
+
+```bash
+python3 scripts/sink_preflight.py --sink auto --json
+```
+
+### 5.2 Locked First-Run Turn-1 Sequence (Non-Trapping)
+
+When neither global nor sandbox config exists:
+
+1. **Output ONLY one compact binding prompt (≤ 4 lines, native language)** — do not dump a lecture or multi-step wizard:
+   - **Chinese example:**
+     > 首次使用 `zsh-learn`，你想把学完沉淀的笔记存到哪里？（只需选一次，随后立刻为你生成刚才的学习页）
+     > 1. 飞书知识库（需本机已配 `lark-cli`）  2. Obsidian / 本地 Markdown 目录（直接发路径）  3. 跳过，默认存 `~/zsh-learn-kb/`
+   - **English example:**
+     > First time using `zsh-learn` — where should distilled learning notes be filed? (One-time choice; I'll generate your learning page right after.)
+     > 1. Feishu Wiki (`lark-cli`)  2. Obsidian / local Markdown folder (share path)  3. Skip — use default `~/zsh-learn-kb/`
+2. **Learner replies with a choice → Persist & Immediately Resume:**
+   - Persist the chosen binding to `~/.config/zsh-learn/config.json` (if writes to `~/` are blocked by a sandbox, offer saving to isolated `./.learn/config.json` with an explicit `.gitignore` reminder—never silently dump config at the repo root).
+   - Run `python3 scripts/sink_preflight.py --json` to verify readiness.
+   - **Immediately resume** generating the HTML learning page answering the learner's **original Turn-1 request** in the exact same turn.
+   - If the learner selects `feishu` before cloud adapter setup is completed (or preflight reports unready), still persist `"sink": "feishu"` alongside `"local_path": "~/zsh-learn-kb"` so distilled assets fall back cleanly to local Markdown tagged `sync_status: pending` + `target_sink: feishu`.
+3. **Ignore-and-continue escape hatch (Never Trap, Never Nag Twice):**
+   - If the learner ignores the binding prompt and keeps asking technical questions, **silently persist** `{"sink": "local-markdown", "local_path": "~/zsh-learn-kb"}` (outside active repos; or skip disk write if sandboxed) and immediately answer their technical question. Never ask the binding question a second time.
+
+### 5.3 Natural-Language Rebinding & Per-Session `private` Opt-Out
+
+| Learner Intent | Natural-Language Cues (ZH / EN) | Required Behavior |
+| :--- | :--- | :--- |
+| **Rebind / Switch Sink** | 「切换知识库」「换到 Obsidian」「改用飞书」「重绑知识库」 / "rebind sink", "switch to Obsidian", "change knowledge base" | Update `~/.config/zsh-learn/config.json` (or sandbox `./.learn/config.json`), run `python3 scripts/sink_preflight.py --json`, and confirm the new target in 1–2 lines. |
+| **Per-Session Privacy Opt-Out (`private`)** | 「这次不入库」「本次私密」「别保存这个会话」 / "private", "don't file this session", "skip knowledge base" | Suppress **both** Knowledge Sink writes **and** quiet `.draft-<concept-slug>.md` creation/updates for the entire session so proprietary code or confidential context never lingers on disk for later Lazy Catch-Up. |
+
+### 5.4 User-Level `config.json` Schema & Secret Hygiene
+
+```json
+{
+  "sink": "local-markdown",
+  "local_path": "~/zsh-learn-kb",
+  "style_skill": "sepia-write",
+  "feishu": {
+    "space_id": "7123456789012345678",
+    "parent_node_token": "wikcnAbcDef123456789",
+    "kb_spec_path": "~/my-kb/SPEC.md"
+  }
+}
+```
+
+- **Allowed non-secret structural keys:** `sink`, `local_path`, `vault_path`, `subfolder`, `moc_file`, `style_skill`, `space_id`, `*_node_token` (`parent_node_token`, `root_node_token`, `index_node_token`, etc.), `kb_spec_path`.
+- **Hard-rejected secrets (enforced by `scripts/sink_preflight.py` → `config_has_secret`):** credential keys (`app_secret`, `api_key`, `access_token`, `refresh_token`, `password`, `client_secret`, `private_key`) and secret-shaped value prefixes (`cli_`, `u-`, `t-`, `sk-`, `ghp_`). Never store credentials in `config.json` or `sink-ledger.json`.
+
+---
+
+## 6. Three-State File Routing (`Quick Mode` vs. HTML-First vs. Tracked Workspace)
+
+To eliminate any conflict between HTML-first defaults (`ADR-0004`) and zero-file **Quick Mode** (`[INV-NO-POLLUTION]`), every learning turn routes into exactly one of three file-routing states:
+
+| State | Trigger | Disk Side Effects | Capture Behavior |
+| :--- | :--- | :--- | :--- |
+| **1. Explicit Text-Only / `Quick Mode`** | Learner explicitly asks for a brief in-chat answer, triggers a quick **Circuit Breaker** check, or chooses text-only sandbox mode. | **Strictly 0 files** — no `.html`, no `.draft-*.md`, no `LEARN.md`, no automatic sink writes (`[INV-NO-POLLUTION]`). | Never writes automatically; files **only** if the learner explicitly asks to save the concept. |
+| **2. HTML-First Single-Concept Session** *(default)* | Any standard concept, term, bottleneck, or Entry A–D learning request without an active tracked workspace. | Writes `<concept-slug>.html` **plus** a quiet `.draft-<concept-slug>.md` alongside it inside `~/learning-workspaces/<topic-slug>/` (or approved `./.learn/<topic-slug>/`). **Suppress `.draft-*.md` when `private` opt-out is active.** | Turn-1 reply stays **2–3 lines max** (clickable HTML link + optional click hint + 1-line capture cue). Quiet draft is deleted once filed. |
+| **3. Tracked `Learning Workspace`** | Multi-session domain workspace (`LEARN.md` active). | Maintains `LEARN.md`, `<concept-slug>.html`, quiet `.draft-<concept-slug>.md` (unless `private`), and Stage 3 `PLAYBOOK.md`. | Distills completed micro-units (`concept`) and finalized Stage 3 `PLAYBOOK.md` (`playbook`) through the active **Sink Adapter**. |
+
+**Standard Turn-1 HTML Delivery Budget (Bounded Control-Plane Prompt, 2–3 lines max):**
+- Line 1: Clickable local file link (`[idempotency.html](file:///...)`).
+- Line 2 *(optional)*: 1 short click hint pointing to the first interactive control on the page.
+- Line 3: 1-line capture cue — Chinese: `看完直接回「入库」即可沉淀，或继续追问后自动整理。` / English: `Reply "save" to file this asset, or keep asking and I'll distill it when we wrap up.`
+
+---
+
+## 7. Proactive `Convergence Capture`, Dual-Path Lazy Catch-Up & Playbook Routing
+
+**Convergence Capture** behaves like a quiet personal memory system—distilling only durable mental models and observed pitfalls once understanding converges, rather than dumping Turn-1 beginner analogies.
+
+### 7.1 Convergence Triggers
+
+Initiate distillation automatically (unless per-session `private` opt-out is active, or in zero-file **Quick Mode** without an explicit save request) on any of five triggers:
+
+1. **Wrap-Up / Convergence Cues:** 「懂了」「明白了」「谢谢」「今天先到这」「总结一下」 / "got it", "makes sense", "thanks", "wrap up".
+2. **Resolved Follow-Up Q&A / Misconception Fix:** The learner clarifies a misconception or finishes a substantive follow-up round on the active HTML page.
+3. **Explicit Save Request:** 「入库」「沉淀一下」「保存到知识库」 / "save this", "file this", "capture to KB".
+4. **Dual-Path Cross-Session Lazy Catch-Up:** When the learner returns to a topic in a later session, scan **both** `~/learning-workspaces/<topic-slug>/` and `./.learn/<topic-slug>/` for unfiled `.draft-*.md` files. If any exist (and `private` is not active), offer a single **1-line catch-up prompt** to distill and file them; delete each `.draft-*.md` upon successful filing.
+5. **Stage 3 Graduation Playbook (`asset_type: playbook`):** Immediately after finalizing `PLAYBOOK.md` (`Status: finalized`, zero `*inferred*` entries per [progression-and-playbook.md](progression-and-playbook.md) §2.2), wrap it in canonical YAML frontmatter (`asset_type: playbook`) and route it through the exact same **Sink Adapter** pipeline.
+
+### 7.2 Distillation & Asymmetric Write Execution
+
+1. **Distill & Polish:** Produce the canonical `concept` or `playbook` **Knowledge Asset** (§1), apply the built-in lightweight technical de-AI pass (§2), and compose with `sepia-write` locked to technical/concept-note tier if configured (§3).
+2. **Verify Offline (Seam 3A):** Run `python3 scripts/check_knowledge_asset.py <file> --target <local|cloud>` (plus `--previous <before.md>` on local merges) until exit `0`.
+3. **Route by Sink Safety Tier:**
+   - **Safe Local Sinks (`local-markdown` / `obsidian`)** → Follow [references/sink-local-markdown.md](sink-local-markdown.md): inspect structure → resolve create vs. in-place merge → write non-destructively → optionally update MOC → delete `.draft-<concept-slug>.md` → emit **1-line receipt** directly (no confirmation round-trip).
+   - **Remote Cloud Sinks (`feishu`)** → Omit all local paths (`[INV-NO-PUBLIC-LEAK]`), present a **3–5 line visibility-aware Dry-Run preview** (target parent/page, create vs. localized update, title summary, and space visibility warning), and wait for explicit 1-turn confirmation before writing. When Feishu is unready, fall back cleanly to local Markdown via [references/sink-local-markdown.md](sink-local-markdown.md) tagged `sync_status: pending` + `target_sink: feishu`.

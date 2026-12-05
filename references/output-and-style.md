@@ -33,6 +33,13 @@ Use for **short critiques**, **Brain-First Check** diagnoses, **Circuit Breaker*
 - Lead on Line 1 directly with the diagnosis, concrete fix, fresh analogy, edge case, or focused check prompt.
 - Keep paragraphs `≤3` lines (`1–2` bold anchors max) and close with exactly **one** `👉` Next Action.
 
+### 2.3 Bounded Control-Plane Prompts (`ADR-0005`)
+Four strictly bounded operational chat prompts are permitted outside standard **Turn Rhythm** without violating `ADR-0004`'s zero-chat-lecture rule (always written in the learner's native language):
+1. **One-time first-run `Sink Binding`**: ≤4 lines offering Feishu Wiki, Obsidian/local Markdown, or skip for default `~/zsh-learn-kb/`.
+2. **Turn-1 HTML delivery**: 2–3 lines max (clickable local file link + optional 1-line click hint + 1-line capture cue).
+3. **Visibility-aware remote Dry-Run preview**: 3–5 lines naming target parent/page, create vs. localized update action, title summary, and space visibility warning before any cloud write.
+4. **On-demand cloud setup checklist**: concise user-side setup reminder shown only when cloud preflight detects an unready environment.
+
 ---
 
 ## 3. Prose-Only Length Budgets
