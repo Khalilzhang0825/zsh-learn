@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency Seam 3B Read-Only Sink Preflight utility (Python 3.9+ stdlib).
+"""Zero-dependency Seam 2B Read-Only Sink Preflight utility (Python 3.9+ stdlib).
 
 Read-only by contract: NEVER creates or modifies config files, directories,
 knowledge-base files, or cloud permissions.
@@ -541,8 +541,9 @@ def _compute_feishu_visibility(
                 True,
                 [
                     f"Configured Feishu space_id '{configured_space_id}' was not found in accessible spaces "
-                    "and its open_sharing visibility is unknown; treat as potentially public and verify target "
-                    "space access before any write ([INV-NO-PUBLIC-LEAK])."
+                    "and its open_sharing visibility is unknown; treat as potentially public (both text and "
+                    "curated embedded images may be publicly visible) and verify target space access before "
+                    "any write ([INV-NO-PUBLIC-LEAK])."
                 ],
             )
     elif len(all_spaces) == 1:
@@ -555,13 +556,15 @@ def _compute_feishu_visibility(
         if open_sharing == "open":
             vis_warnings.append(
                 f"Target Feishu space '{target_space.get('name')}' ({target_id}) has open_sharing='open' "
-                "(publicly accessible on the internet); confirm no private code, repo names, or local paths "
-                "remain before any write ([INV-NO-PUBLIC-LEAK])."
+                "(publicly accessible on the internet — both text and curated embedded images will be "
+                "publicly visible); confirm no private code, repo names, local paths, or pixel-baked "
+                "proprietary labels remain before any write ([INV-NO-PUBLIC-LEAK])."
             )
         elif open_sharing == "unknown":
             vis_warnings.append(
                 f"Target Feishu space '{target_space.get('name')}' ({target_id}) has unknown open_sharing "
-                "visibility; treat as potentially public and review carefully in Dry-Run preview ([INV-NO-PUBLIC-LEAK])."
+                "visibility; treat as potentially public (both text and curated embedded images may be "
+                "publicly visible) and review carefully in Dry-Run preview ([INV-NO-PUBLIC-LEAK])."
             )
         return target_id, open_sharing, public_spaces, open_sharing in ("open", "unknown"), vis_warnings
 
@@ -571,12 +574,14 @@ def _compute_feishu_visibility(
         open_sharing = "open"
         vis_warnings.append(
             f"Discovered Feishu space(s) {public_spaces} have open_sharing='open' (publicly accessible on the "
-            "internet); always verify target visibility and redact private code before confirming writes ([INV-NO-PUBLIC-LEAK])."
+            "internet — both text and curated embedded images will be publicly visible); always verify target "
+            "visibility and redact private code and image labels before confirming writes ([INV-NO-PUBLIC-LEAK])."
         )
     elif any(s.get("open_sharing") == "unknown" for s in all_spaces) or not all_spaces:
         open_sharing = "unknown"
         vis_warnings.append(
-            "Target Feishu space visibility is unknown; treat as potentially public in Dry-Run preview ([INV-NO-PUBLIC-LEAK])."
+            "Target Feishu space visibility is unknown; treat as potentially public (both text and curated "
+            "embedded images may be publicly visible) in Dry-Run preview ([INV-NO-PUBLIC-LEAK])."
         )
     else:
         open_sharing = "closed"
@@ -893,7 +898,7 @@ def run_preflight(
 
 
 def run_self_test() -> int:
-    """Run offline self-test suite for Sink Preflight."""
+    """Run offline self-test suite for Seam 2B Sink Preflight."""
     passed = 0
     failed = 0
 
@@ -1366,7 +1371,7 @@ sys.exit(1)
             else []
         )
         check(
-            "5a: Feishu ready discovers regular spaces + my_library, suppresses notifiers, surfaces open_sharing=open warning, and runs read-only commands",
+            "5a: Feishu ready discovers regular spaces + my_library, suppresses notifiers, surfaces open_sharing=open warning covering text + embedded images, and runs read-only commands",
             res_f_ready["ok"] is True
             and res_f_ready["status"] == "ready"
             and res_f_ready["read_only"] is True
@@ -1376,7 +1381,12 @@ sys.exit(1)
             and res_f_ready["feishu"]["my_library"]["space_id"] == "my_library"
             and res_f_ready["feishu"]["open_sharing"] == "open"
             and res_f_ready["feishu"]["visibility_warning"] is True
-            and any("open_sharing" in w or "public" in w.lower() for w in res_f_ready["warnings"])
+            and any(
+                ("open_sharing" in w or "public" in w.lower())
+                and "text" in w.lower()
+                and "embedded images" in w.lower()
+                for w in res_f_ready["warnings"]
+            )
             and res_f_ready["local"]["pending_sync_count"] == 1
             and len(logged_cmds) == 2
             and all(c[:2] in (["wiki", "+space-list"], ["wiki", "spaces"]) for c in logged_cmds),
@@ -1440,12 +1450,17 @@ sys.exit(1)
             cwd=empty_proj,
         )
         check(
-            "5b(2): omitted open_sharing surfaces unknown visibility with warning",
+            "5b(2): omitted open_sharing surfaces unknown visibility warning covering text + embedded images",
             res_f_unk["ok"] is True
             and res_f_unk["status"] == "ready"
             and res_f_unk["feishu"]["open_sharing"] == "unknown"
             and res_f_unk["feishu"]["visibility_warning"] is True
-            and any("unknown" in w.lower() for w in res_f_unk["warnings"]),
+            and any(
+                "unknown" in w.lower()
+                and "text" in w.lower()
+                and "embedded images" in w.lower()
+                for w in res_f_unk["warnings"]
+            ),
             str(res_f_unk),
         )
 
@@ -1489,13 +1504,19 @@ sys.exit(1)
             cwd=empty_proj,
         )
         check(
-            "5b(4): unmatched configured space_id returns open_sharing=unknown with visibility_warning=True",
+            "5b(4): unmatched configured space_id returns open_sharing=unknown with warning covering text + embedded images",
             res_f_unmatched["ok"] is True
             and res_f_unmatched["status"] == "ready"
             and res_f_unmatched["feishu"]["target_space_id"] == "79990001111"
             and res_f_unmatched["feishu"]["open_sharing"] == "unknown"
             and res_f_unmatched["feishu"]["visibility_warning"] is True
-            and any("79990001111" in w and "unknown" in w.lower() for w in res_f_unmatched["warnings"]),
+            and any(
+                "79990001111" in w
+                and "unknown" in w.lower()
+                and "text" in w.lower()
+                and "embedded images" in w.lower()
+                for w in res_f_unmatched["warnings"]
+            ),
             str(res_f_unmatched),
         )
 
@@ -1528,6 +1549,81 @@ sys.exit(1)
             and res_f_flat["feishu"]["visibility_warning"] is False
             and res_f_flat["feishu"]["kb_spec_exists"] is True,
             str(res_f_flat),
+        )
+
+        # 5b(6): Unspecified space_id across multiple spaces with an open space warns on text + embedded images
+        res_f_multi_open = run_preflight(
+            sink="feishu",
+            config_path=feishu_no_space_cfg,
+            lark_bin=str(mock_ready),
+            cwd=empty_proj,
+        )
+        check(
+            "5b(6): multi-space discovery without space_id surfaces public warning covering text + embedded images",
+            res_f_multi_open["ok"] is True
+            and res_f_multi_open["status"] == "ready"
+            and res_f_multi_open["feishu"]["open_sharing"] == "open"
+            and res_f_multi_open["feishu"]["visibility_warning"] is True
+            and any(
+                "open_sharing" in w
+                and "text" in w.lower()
+                and "embedded images" in w.lower()
+                for w in res_f_multi_open["warnings"]
+            ),
+            str(res_f_multi_open),
+        )
+
+        # 5b(7): Unspecified space_id across multiple spaces with unknown visibility warns on text + embedded images
+        mock_multi_unknown = write_mock_lark(
+            "mock-lark-multi-unknown",
+            """
+import json, sys
+args = sys.argv[1:]
+if args[:2] == ["wiki", "+space-list"]:
+    print(json.dumps({
+        "ok": True,
+        "data": {
+            "items": [
+                {"space_id": "71111111111", "name": "Space A", "open_sharing": "closed"},
+                {"space_id": "72222222222", "name": "Space B"},
+            ]
+        }
+    }))
+    sys.exit(0)
+if args[:3] == ["wiki", "spaces", "get"]:
+    print(json.dumps({"ok": False, "error": "not found"}))
+    sys.exit(1)
+sys.exit(1)
+""",
+        )
+        res_f_multi_unk = run_preflight(
+            sink="feishu",
+            config_path=feishu_no_space_cfg,
+            lark_bin=str(mock_multi_unknown),
+            cwd=empty_proj,
+        )
+        check(
+            "5b(7): multi-space discovery without space_id surfaces unknown warning covering text + embedded images",
+            res_f_multi_unk["ok"] is True
+            and res_f_multi_unk["status"] == "ready"
+            and res_f_multi_unk["feishu"]["open_sharing"] == "unknown"
+            and res_f_multi_unk["feishu"]["visibility_warning"] is True
+            and any(
+                "unknown" in w.lower()
+                and "text" in w.lower()
+                and "embedded images" in w.lower()
+                for w in res_f_multi_unk["warnings"]
+            ),
+            str(res_f_multi_unk),
+        )
+
+        # 5b(8): Seam 2B naming contract (no stale Seam 3B references)
+        check(
+            "5b(8): module and parser metadata identify Seam 2B (not stale Seam 3B)",
+            "Seam 2B" in (__doc__ or "")
+            and "Seam 3B" not in (__doc__ or "")
+            and "Seam 2B" in (build_arg_parser().description or ""),
+            f"doc={__doc__!r}, desc={build_arg_parser().description!r}",
         )
 
         # 5c: auth_expired (even when exit 0 and code == 0, ok: false MUST fail with auth_expired)
@@ -1641,7 +1737,7 @@ sys.exit(1)
                 f"rc={crc}, payload={cpayload}",
             )
 
-    print(f"\nSelf-test summary: {passed}/{passed + failed} passed")
+    print(f"\nSEAM 2B Self-test summary: {passed}/{passed + failed} passed")
     return 0 if failed == 0 else 1
 
 
@@ -1682,7 +1778,7 @@ def format_human_report(result: Dict[str, Any]) -> str:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Read-only Sink Preflight utility for zsh-learn (Python 3.9+ stdlib)."
+        description="Seam 2B read-only Sink Preflight utility for zsh-learn (Python 3.9+ stdlib)."
     )
     parser.add_argument(
         "--sink",
