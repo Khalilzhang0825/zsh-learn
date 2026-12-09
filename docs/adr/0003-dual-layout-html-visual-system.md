@@ -1,5 +1,7 @@
 # Dual-layout HTML visual system routed by cognitive shape
 
+**Status:** Superseded by [ADR-0006](0006-visual-first-picture-book-learning.md)
+
 `zsh-learn` ships two coexisting Interactive Teaching Aid layouts — **Essay Flow** (`samwho.dev`-inspired single-column narrative with floating sidenotes and inline simulations) and **Split Lab** (42/58 sticky two-pane workbench with chapter-linked tabs) — over one unified, zero-dependency, light-first paper-white and Okabe-Ito design token layer.
 
 ## Considered Options
