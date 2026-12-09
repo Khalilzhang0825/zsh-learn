@@ -1,5 +1,7 @@
 # Out-of-repo default Learning Workspace with single-file LEARN.md
 
+**Status:** Superseded by [ADR-0006](0006-visual-first-picture-book-learning.md)
+
 By default, `zsh-learn` stores every persistent Learning Workspace outside the user's current working repository (under `~/learning-workspaces/<topic-slug>/`) and consolidates all ongoing learning state into a single `LEARN.md` console, generating `PLAYBOOK.md` and `aids/` strictly on demand (and zero files in Quick Mode).
 
 ## Considered Options

@@ -1,6 +1,6 @@
 # HTML-First Unified Learning Page with Inline Overview SVG and Minimal Chat Output
 
-**Status:** Accepted (supersedes [ADR-0001](0001-dialogue-led-html-aids.md); refines [ADR-0003](0003-dual-layout-html-visual-system.md))
+**Status:** Superseded by [ADR-0006](0006-visual-first-picture-book-learning.md) (previously superseded [ADR-0001](0001-dialogue-led-html-aids.md); refined [ADR-0003](0003-dual-layout-html-visual-system.md))
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Pluggable Knowledge Sink Adapters, First-Run Sink Binding, and Convergence Capture
 
-**Status:** Accepted (extends [ADR-0002](0002-out-of-repo-lean-workspace.md); amends [ADR-0004](0004-html-first-unified-learning-page.md) for control-plane prompts)
+**Status:** Accepted (amended by [ADR-0006](0006-visual-first-picture-book-learning.md) for zero-workspace illustrated capture and dual-track assets)
 
 ## Context
 
