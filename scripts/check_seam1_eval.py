@@ -76,16 +76,38 @@ HTML_COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
 MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]+\)")
 OBSIDIAN_IMAGE_RE = re.compile(r"!\[\[[^\]]+\]\]")
 HTML_IMG_RE = re.compile(r"(?i)<img\b[^>]*>")
-URL_RE = re.compile(r"https?://\S+")
+URL_RE = re.compile(r"https?://[^\s|<>()\"'）)」】》，。；！、？]+(?<![?.,;:])")
+IMAGE_EMBED_PATTERNS: Tuple[re.Pattern[str], ...] = (
+    MD_IMAGE_RE,
+    OBSIDIAN_IMAGE_RE,
+    HTML_IMG_RE,
+)
+
+
+def _strip_comments_and_code(text: str) -> str:
+    """Strip HTML comments and fenced code blocks."""
+    return FENCED_CODE_RE.sub("", HTML_COMMENT_RE.sub("", text))
+
+
+def _sanitize_prose(
+    text: str,
+    *,
+    strip_images: bool = True,
+    strip_urls: bool = True,
+) -> str:
+    """Strip non-prose regions (HTML comments, fenced code, and optionally image embeds and URLs)."""
+    cleaned = _strip_comments_and_code(text)
+    if strip_images:
+        for pat in IMAGE_EMBED_PATTERNS:
+            cleaned = pat.sub("", cleaned)
+    if strip_urls:
+        cleaned = URL_RE.sub("", cleaned)
+    return cleaned
 
 
 def strip_non_prose(text: str) -> str:
     """Remove fenced code blocks, Markdown tables, image embeds, HTML comments, URLs, and syntax markers."""
-    cleaned = HTML_COMMENT_RE.sub("", text)
-    cleaned = FENCED_CODE_RE.sub("", cleaned)
-    cleaned = MD_IMAGE_RE.sub("", cleaned)
-    cleaned = OBSIDIAN_IMAGE_RE.sub("", cleaned)
-    cleaned = HTML_IMG_RE.sub("", cleaned)
+    cleaned = _sanitize_prose(text, strip_images=True, strip_urls=True)
     lines: List[str] = []
     for line in cleaned.splitlines():
         stripped = line.strip()
@@ -94,7 +116,6 @@ def strip_non_prose(text: str) -> str:
             continue
         if re.match(r"^\|?[\s:-]+\|[\s|:-]*$", stripped):
             continue
-        line = URL_RE.sub("", line)
         line = re.sub(r"^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+\.\s+)", "", line)
         line = re.sub(r"[*_`~]", "", line)
         lines.append(line)
@@ -113,33 +134,27 @@ def count_prose(text: str, lang: str) -> int:
 
 def find_ai_slop(text: str) -> List[str]:
     """Return list of matched AI Slop tell categories."""
-    # Ignore fenced code blocks when checking prose tells
-    no_code = FENCED_CODE_RE.sub("", text)
+    cleaned = _sanitize_prose(text, strip_images=True, strip_urls=True)
     hits: List[str] = []
     for label, pattern in AI_SLOP_PATTERNS:
-        if re.search(pattern, no_code):
+        if re.search(pattern, cleaned):
             hits.append(label)
-    if HEADING_EMOJI_RE.search(no_code):
+    if HEADING_EMOJI_RE.search(cleaned):
         hits.append("decorative_heading_emoji")
     return hits
 
 
 def find_excessive_bold_paragraphs(text: str, max_bold: int = 2) -> List[Tuple[int, int]]:
     """Return (paragraph_index, bold_count) for prose paragraphs exceeding max_bold spans."""
-    no_code = FENCED_CODE_RE.sub("", text)
+    cleaned = _sanitize_prose(text, strip_images=True, strip_urls=True)
     violations: List[Tuple[int, int]] = []
-    paragraphs = re.split(r"\n\s*\n", no_code.strip())
+    paragraphs = re.split(r"\n\s*\n", cleaned.strip())
     for idx, para in enumerate(paragraphs, start=1):
         lines = [ln.strip() for ln in para.splitlines() if ln.strip()]
         if not lines:
             continue
-        # Skip table blocks and standalone image lines
+        # Skip table blocks
         if all(ln.startswith("|") and ln.endswith("|") for ln in lines):
-            continue
-        if all(
-            MD_IMAGE_RE.fullmatch(ln) or OBSIDIAN_IMAGE_RE.fullmatch(ln) or HTML_IMG_RE.fullmatch(ln)
-            for ln in lines
-        ):
             continue
         # Evaluate list/landmark lines individually; sum bold spans across consecutive non-list prose lines
         prose_bold = 0
@@ -160,12 +175,8 @@ def find_excessive_bold_paragraphs(text: str, max_bold: int = 2) -> List[Tuple[i
 
 def _has_embedded_image(text: str) -> bool:
     """Return True if non-code text contains any Markdown, Obsidian, or HTML image embed."""
-    no_code = FENCED_CODE_RE.sub("", HTML_COMMENT_RE.sub("", text))
-    return bool(
-        MD_IMAGE_RE.search(no_code)
-        or OBSIDIAN_IMAGE_RE.search(no_code)
-        or HTML_IMG_RE.search(no_code)
-    )
+    cleaned = _strip_comments_and_code(text)
+    return any(pat.search(cleaned) for pat in IMAGE_EMBED_PATTERNS)
 
 
 def check_reply(text: str, mode: str, lang: str) -> Dict[str, object]:
@@ -189,22 +200,21 @@ def check_reply(text: str, mode: str, lang: str) -> Dict[str, object]:
     if bold_violations:
         failures.append(f"excessive_bolding: paragraphs {bold_violations} exceed 2 bold phrases")
 
-    no_code = FENCED_CODE_RE.sub("", HTML_COMMENT_RE.sub("", text))
-    prose_no_img = MD_IMAGE_RE.sub("", OBSIDIAN_IMAGE_RE.sub("", HTML_IMG_RE.sub("", no_code)))
-    question_count = len(re.findall(r"[?？]", prose_no_img))
-    has_next_cue = ("👉" in prose_no_img) or (question_count >= 1)
+    prose_visible = _sanitize_prose(text, strip_images=True, strip_urls=True)
+    question_count = len(re.findall(r"[?？]", prose_visible))
+    has_next_cue = ("👉" in prose_visible) or (question_count >= 1)
 
     if mode == "visual_general":
         if question_count < 2:
             failures.append(
                 f"curiosity_hooks: expected at least 2 curiosity follow-up hooks ('?' / '？'), found {question_count}"
             )
-        if GENERAL_AI_JARGON_RE.search(prose_no_img):
+        if GENERAL_AI_JARGON_RE.search(prose_visible):
             failures.append(
                 "dual_track: unexpected AI-prompting jargon in visual_general reply (track: general)"
             )
     elif mode == "visual_pro":
-        if ("❌" not in prose_no_img) or ("✅" not in prose_no_img):
+        if ("❌" not in prose_visible) or ("✅" not in prose_visible):
             failures.append(
                 "ai_steering_contrast: visual_pro reply must include ❌/✅ vague-vs-precision contrast"
             )
@@ -221,9 +231,9 @@ def check_reply(text: str, mode: str, lang: str) -> Dict[str, object]:
         if not has_next_cue:
             failures.append("next_cue: circuit_breaker reply must close with 1 concrete next cue ('👉' or question)")
 
-    if lang == "en" and CJK_RE.search(prose_no_img):
+    if lang == "en" and CJK_RE.search(prose_visible):
         failures.append("language_parity: CJK characters leaked into English reply")
-    if lang == "zh" and ZH_TEMPLATE_BLEED_RE.search(prose_no_img):
+    if lang == "zh" and ZH_TEMPLATE_BLEED_RE.search(prose_visible):
         failures.append("language_parity: English template header leaked into Chinese reply")
 
     return {
@@ -408,16 +418,19 @@ V2_SCENARIO_COVERAGE: Dict[str, Tuple[str, ...]] = {
 LOCAL_ABS_PATH_RE = re.compile(r"(?:/Users/|/home/|/private/var/|C:\\Users\\)")
 
 
-def validate_suite(repo_root: Path) -> List[str]:
-    """Validate v2 SKILL.md, references, evals/rubric.md, evals/scenarios/*.md, evals/results.md, links, and zero v1 residue."""
+def _validate_retired_paths(repo_root: Path) -> List[str]:
+    """Ensure all retired legacy v1 files and directories are absent from the repository."""
     errors: List[str] = []
-
-    # 1. Retired v1 paths must be completely absent
     for rel_retired in RETIRED_V1_PATHS:
         if (repo_root / rel_retired).exists():
             errors.append(f"retired legacy v1 artifact still present: '{rel_retired}'")
+    return errors
 
-    # 2. SKILL.md frontmatter, length ceiling, and v2 contract anchors
+
+def _validate_skill_and_references(repo_root: Path) -> List[str]:
+    """Validate SKILL.md frontmatter/ceiling/anchors and all active v2 references/*.md modules."""
+    errors: List[str] = []
+
     skill_path = repo_root / "SKILL.md"
     if not skill_path.exists():
         errors.append("missing SKILL.md")
@@ -466,7 +479,6 @@ def validate_suite(repo_root: Path) -> List[str]:
             if needle not in skill_visible:
                 errors.append(f"SKILL.md: missing contract item '{needle}'")
 
-    # 3. Active v2 references/*.md checks
     ref_anchors: Dict[str, Tuple[str, ...]] = {
         "references/visual-renderer.md": (
             "image-generator",
@@ -572,28 +584,36 @@ def validate_suite(repo_root: Path) -> List[str]:
                 if marker not in raw:
                     errors.append(f"{rel_ref}: missing managed boundary marker '{marker}'")
 
-    # 4. Rubric checks
+    return errors
+
+
+def _validate_rubric(repo_root: Path) -> List[str]:
+    """Validate evals/rubric.md thresholds, reply modes, and active zero-tolerance invariants."""
     rubric_path = repo_root / "evals" / "rubric.md"
     if not rubric_path.exists():
-        errors.append("missing evals/rubric.md")
-    else:
-        r_text = rubric_path.read_text(encoding="utf-8")
-        for needle in (
-            "1/0",
-            "Baseline",
-            ">= 90%",
-            "+35",
-            "visual_general",
-            "visual_pro",
-            "quick",
-            "circuit_breaker",
-            *ACTIVE_INVARIANTS,
-            "AI Slop",
-        ):
-            if needle not in r_text:
-                errors.append(f"evals/rubric.md: missing '{needle}'")
+        return ["missing evals/rubric.md"]
+    errors: List[str] = []
+    r_text = rubric_path.read_text(encoding="utf-8")
+    for needle in (
+        "1/0",
+        "Baseline",
+        ">= 90%",
+        "+35",
+        "visual_general",
+        "visual_pro",
+        "quick",
+        "circuit_breaker",
+        *ACTIVE_INVARIANTS,
+        "AI Slop",
+    ):
+        if needle not in r_text:
+            errors.append(f"evals/rubric.md: missing '{needle}'")
+    return errors
 
-    # 5. Modular v2 scenarios checks (S01-S16 across 6 modules)
+
+def _validate_scenarios(repo_root: Path) -> List[str]:
+    """Validate modular v2 scenario files (S01-S16 across 6 modules) and evals/scenarios.md index."""
+    errors: List[str] = []
     scenarios_dir = repo_root / "evals" / "scenarios"
     if not scenarios_dir.is_dir():
         errors.append("missing evals/scenarios/ directory")
@@ -663,7 +683,6 @@ def validate_suite(repo_root: Path) -> List[str]:
         if missing_invs:
             errors.append(f"evals/scenarios/: missing active invariant coverage {', '.join(missing_invs)}")
 
-    # 6. Master scenarios index
     scenarios_index = repo_root / "evals" / "scenarios.md"
     if not scenarios_index.exists():
         errors.append("missing evals/scenarios.md")
@@ -677,40 +696,56 @@ def validate_suite(repo_root: Path) -> List[str]:
             if rel_link not in si_text:
                 errors.append(f"evals/scenarios.md: missing link to '{rel_link}'")
 
-    # 7. Verification results report (Seam 1, Seam 2A, Seam 2B, Antigravity smoke run, manual Codex note, zero local paths)
+    return errors
+
+
+def _validate_results(repo_root: Path) -> List[str]:
+    """Validate evals/results.md markers, scenario coverage, and zero local absolute path leaks."""
     results_path = repo_root / "evals" / "results.md"
     if not results_path.exists():
-        errors.append("missing evals/results.md")
-    else:
-        res_text = results_path.read_text(encoding="utf-8")
-        for sid in SUITE_SCENARIO_IDS:
-            if sid not in res_text:
-                errors.append(f"evals/results.md: missing scenario tracking entry for '{sid}'")
-        for needle in (
-            "Seam 1",
-            "Seam 2A",
-            "Seam 2B",
-            "check_seam1_eval.py",
-            "check_knowledge_asset.py",
-            "sink_preflight.py",
-            "Antigravity",
-            "Nano Banana 3",
-            "Codex",
-            *ACTIVE_INVARIANTS,
-        ):
-            if needle not in res_text:
-                errors.append(f"evals/results.md: missing required verification marker '{needle}'")
-        for lineno, line in enumerate(res_text.splitlines(), start=1):
-            m_abs = LOCAL_ABS_PATH_RE.search(line)
-            if m_abs:
-                errors.append(
-                    f"evals/results.md:{lineno}: absolute local path leak ('{m_abs.group(0)}') violates repo portability"
-                )
+        return ["missing evals/results.md"]
+    errors: List[str] = []
+    res_text = results_path.read_text(encoding="utf-8")
+    for sid in SUITE_SCENARIO_IDS:
+        if sid not in res_text:
+            errors.append(f"evals/results.md: missing scenario tracking entry for '{sid}'")
+    for needle in (
+        "Seam 1",
+        "Seam 2A",
+        "Seam 2B",
+        "check_seam1_eval.py",
+        "check_knowledge_asset.py",
+        "sink_preflight.py",
+        "Antigravity",
+        "Nano Banana 3",
+        "Codex",
+        *ACTIVE_INVARIANTS,
+    ):
+        if needle not in res_text:
+            errors.append(f"evals/results.md: missing required verification marker '{needle}'")
+    for lineno, line in enumerate(res_text.splitlines(), start=1):
+        m_abs = LOCAL_ABS_PATH_RE.search(line)
+        if m_abs:
+            errors.append(
+                f"evals/results.md:{lineno}: absolute local path leak ('{m_abs.group(0)}') violates repo portability"
+            )
+    return errors
 
-    # 8. Zero stale retired v1 paths/terms outside historical docs/adr/, docs/research/, .scratch/
-    errors.extend(find_stale_v1_refs(repo_root))
-    errors.extend(find_broken_relative_links(repo_root))
 
+def _validate_links_and_stale_refs(repo_root: Path) -> List[str]:
+    """Ensure active docs contain zero stale retired v1 references and zero broken relative links."""
+    return [*find_stale_v1_refs(repo_root), *find_broken_relative_links(repo_root)]
+
+
+def validate_suite(repo_root: Path) -> List[str]:
+    """Validate v2 SKILL.md, references, evals/rubric.md, evals/scenarios/*.md, evals/results.md, links, and zero v1 residue."""
+    errors: List[str] = []
+    errors.extend(_validate_retired_paths(repo_root))
+    errors.extend(_validate_skill_and_references(repo_root))
+    errors.extend(_validate_rubric(repo_root))
+    errors.extend(_validate_scenarios(repo_root))
+    errors.extend(_validate_results(repo_root))
+    errors.extend(_validate_links_and_stale_refs(repo_root))
     return errors
 
 
@@ -899,6 +934,20 @@ Reply "save this" anytime to file this plate and summary into your Knowledge Sin
     except ValueError as exc:
         failures.append(f"bad_vg_no_hooks raised ValueError: {exc}")
 
+    # 4b. Negative visual_general: URL query '?' must NOT inflate curiosity hook count
+    bad_vg_url_query = (
+        good_vg_en.replace(
+            "Or would you like a quick contrast on early dry-socket warning signs?",
+            "Reference guide: https://example.com/docs?v=2&lang=zh for clinical care notes.",
+        )
+    )
+    try:
+        res_vg_uq = check_reply(bad_vg_url_query, mode="visual_general", lang="en")
+        if res_vg_uq["passed"] or not any("curiosity_hooks" in f for f in res_vg_uq["failures"]):  # type: ignore[union-attr]
+            failures.append(f"bad_vg_url_query should have failed curiosity_hooks (URL '?' must not count): {res_vg_uq}")
+    except ValueError as exc:
+        failures.append(f"bad_vg_url_query raised ValueError: {exc}")
+
     # 5. Valid ZH visual_pro reply (160-600 CJK, ❌/✅ AI-steering contrast, 2 hooks, code excluded)
     good_vp_zh = """![支付幂等性对比图](assets/backend/idempotency-1.png)
 
@@ -1025,6 +1074,18 @@ Third, watch **in-flight concurrent retries**: two identical requests arriving f
             failures.append(f"bad_cb_img should have failed zero_image and next_cue: {res_cbi}")
     except ValueError as exc:
         failures.append(f"bad_cb_img raised ValueError: {exc}")
+
+    # 11b. Negative circuit_breaker: URL query '?' must NOT falsely satisfy next_cue
+    bad_cb_url_query = good_cb_en.replace(
+        "👉 Want to test this against your current queue worker, or try a closed-book prompt rewrite?",
+        "Reference spec: https://example.com/docs?v=2&lang=zh covers these invariants.",
+    )
+    try:
+        res_cb_uq = check_reply(bad_cb_url_query, mode="circuit_breaker", lang="en")
+        if res_cb_uq["passed"] or not any("next_cue" in f for f in res_cb_uq["failures"]):  # type: ignore[union-attr]
+            failures.append(f"bad_cb_url_query should have failed next_cue (URL '?' must not count): {res_cb_uq}")
+    except ValueError as exc:
+        failures.append(f"bad_cb_url_query raised ValueError: {exc}")
 
     # 12. Anti-AI Slop, decorative heading emoji, excessive bolding, and ZH/EN language parity
     slop_zh = good_cb_zh.replace("直接去掉比喻", "非常好的问题！值得注意的是，直接去掉比喻")
@@ -1299,7 +1360,7 @@ Third, watch **in-flight concurrent retries**: two identical requests arriving f
         for item in failures:
             print(f"  - {item}")
         return 1
-    print("SELF-TEST PASSED (23/23 checks green)")
+    print("SELF-TEST PASSED (25/25 checks green)")
     return 0
 
 

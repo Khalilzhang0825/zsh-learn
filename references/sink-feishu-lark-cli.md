@@ -85,7 +85,7 @@ Before **every** Feishu write (new asset, leaf update, or Pending-Sync Flush):
      - ZH: `⚠️ 目标飞书空间已公网公开（或可见性未知）：正文与嵌入图解均将公网可见，请确认无私有代码、内部仓库名或图内敏感标识。`
      - EN: `⚠️ Target Feishu space is publicly shared (or visibility is unknown): both text and embedded images will be publicly visible — verify no private code, internal repo names, or pixel-baked proprietary labels remain.`
    - **Line 5 — Explicit Three-Choice Confirmation Ask:**
-     - ZH: `请回复：「确认图文」（写正文并上传配图）/ 「仅文字」（只写正文不传图）/ 「取消」（改为本地暂存）。`
+     - ZH: `请回复：「确认图文」（写正文并上传图解）/ 「仅文字」（只写正文不传图）/ 「取消」（改为本地暂存）。`
      - EN: `Reply: "confirm text + images" (write text + attach plates) / "confirm text-only" (skip images) / "cancel" (save locally instead).`
 
 > **Hard Gate:** NEVER execute `wiki +node-create`, `docs +update`, or `docs +media-insert` until the learner explicitly confirms the Dry-Run preview. If the learner replies `cancel`, immediately file locally via [sink-local-markdown.md](sink-local-markdown.md).
@@ -161,7 +161,7 @@ Feishu Wiki pages are structured XML-block `docx` documents that often contain r
 2. **Optional Cache Update (Zero-Workspace):** Routine learning creates zero local workspace or draft files to clean up. Optionally record the non-secret `node_token` and `obj_token` in `~/.config/zsh-learn/sink-ledger.json` as an acceleration hint.
 3. **1-Line Native-Language Receipt:**
    - ZH (text + images): `已写入飞书知识库：「<标题>」（node_token: <token>，已嵌入 N 张图解，revision: <rev>，已通过读回校验）。`
-   - ZH (text-only / keep existing): `已写入飞书知识库：「<标题>」（node_token: <token>，保留既有配图 / 仅正文，revision: <rev>，已通过读回校验）。`
+   - ZH (text-only / keep existing): `已写入飞书知识库：「<标题>」（node_token: <token>，保留既有图解 / 仅正文，revision: <rev>，已通过读回校验）。`
    - EN: `Filed to Feishu Wiki: "<Title>" (node_token: <token>, images: <N attached | kept existing | text-only>, revision: <rev>, read-back verified).`
 
 ---
@@ -243,7 +243,7 @@ When flushing local assets tagged `sync_status: pending` + `target_sink: feishu`
      python3 scripts/check_knowledge_asset.py <after.md> --previous <before.md> --target local
      ```
 6. **Phase 2B — Upload Resolved Images via Native Media Insertion:**
-   - Unless the learner selected `confirm text-only` (or an existing leaf page already has matching visuals kept by default), upload each verified local image file via `docs +media-insert --as user --type image --doc <obj_token> --file "<resolved_local_image_path>" --format json`, placing newly returned image block IDs deterministically in Section 1 (new page) or right after the managed text anchor (existing leaf page) via interleaved write or scoped `block_move_after` (§2 Step 3).
+   - Unless the learner selected `confirm text-only` (or an existing leaf page already has matching visuals kept by default), upload each verified local image file via `docs +media-insert --as user --type image --doc <obj_token> --file "<resolved_local_image_path>" --format json`, placing each newly returned image block ID deterministically in Section 1 (new page, via §2 Step 3 Option B) or right after the managed text anchor (existing leaf page) using scoped `block_move_after` only (since Phase 2A already wrote the full cloud text).
    - Run post-write `docs +fetch --as user --doc <obj_token> --format json` to confirm text and uploaded visuals persisted intact.
 7. **Deterministic Partial Image-Upload Failure Recovery:**
    - If the cloud text write succeeded but **one or more** `docs +media-insert` uploads fail (e.g., missing Drive/media OAuth scope, transient network error, or non-PNG/JPEG/GIF dimension error):

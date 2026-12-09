@@ -119,7 +119,7 @@ Before modifying any existing note, **read its complete current content first** 
 6. **1-Line Native-Language Receipt:**
    - Standard create/merge (ZH): `已沉淀到本地知识库：[idempotency.md](file:///Users/.../zsh-learn-kb/backend-engineering/idempotency.md)（已收录 1 张图解并无损合并，保留你的手动笔记）。`
    - Pending fallback (ZH): `飞书暂未就绪，已暂存图文笔记到本地知识库（待同步）：[idempotency.md](file:///Users/.../zsh-learn-kb/backend-engineering/idempotency.md)。`
-   - Sandbox image-copy fallback (ZH): `已保存纯文字 Markdown 笔记（零断链）：[wisdom-tooth-ice.md](file:///.../wisdom-tooth-ice.md)；受沙盒跨目录限制未自动复制配图，原图位于 <source-image-path> 可手动拷贝至 assets/。`
+   - Sandbox image-copy fallback (ZH): `已保存纯文字 Markdown 笔记（零断链）：[wisdom-tooth-ice.md](file:///.../wisdom-tooth-ice.md)；受沙盒跨目录限制未自动复制图解，原图位于 <source-image-path> 可手动拷贝至 assets/。`
    - Standard create/merge (EN): `Filed to local knowledge base: [idempotency.md](file:///Users/.../zsh-learn-kb/backend-engineering/idempotency.md) (1 curated plate stored; non-destructive merge preserved manual notes).`
 
 ---

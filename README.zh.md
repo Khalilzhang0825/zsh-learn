@@ -74,7 +74,7 @@
 
 | 宿主环境 | 原生渲染通路 | 质检闭环与多轮连续性 | 展示与降级策略 |
 | :--- | :--- | :--- | :--- |
-| **Google Antigravity** *（一等原生视觉宿主）* | 内置 `image-generator` 子代理（**Nano Banana 3**，经 `invoke_subagent` 调用；嵌套子代理环境自动回退内置 `generate_image`） | 常规话题信任子代理内置 3 次视觉自检；涉及医疗、安全或 `❌ vs ✅` 极性敏感话题时经 `read_file` 复核地标与正误方向（最多重试 1 次）。原图微调时向同一子代理发送 `send_message`（或传前图路径）保持画风与地标稳定。 | 在聊天中显式内嵌返回的制品图路径；日常学习期间图片留在宿主原生制品目录，绝不拷贝进活跃 Git 仓库（`[INV-NO-POLLUTION]`）。 |
+| **Google Antigravity** *（一等原生视觉宿主）* | 内置 `image-generator` 子代理（**Nano Banana 3**，经 `invoke_subagent` 调用） | 常规话题信任子代理内置 3 次视觉自检；涉及医疗、安全或 `❌ vs ✅` 极性敏感话题时经 `read_file` 复核地标与正误方向（最多重试 1 次）。原图微调时向同一子代理发送 `send_message`（或传前图路径）保持画风与地标稳定。 | 在聊天中显式内嵌返回的制品图路径；日常学习期间图片留在宿主原生制品目录，绝不拷贝进活跃 Git 仓库（`[INV-NO-POLLUTION]`）。 |
 | **OpenAI Codex** *（一等原生视觉宿主）* | 内置 `image_gen.imagegen` 工具（基于 ChatGPT 订阅的 **`gpt-image-2`**——严禁要求或静默回退到 `OPENAI_API_KEY` 外部脚本） | 严格遵循结构化提示顺序（画布风格 → 主体布局 → 逐字引号母语标签 → 留白约束）。默认静态图板；当动态时序明显优于分格图或学习者明确要求时，按需生成 **2–16 帧循环 GIF**。每张图经 `view_image` 检查，仅在严重乱码、裁切或事实/正误反转时**最多重试 1 次**——若重试后仍存在事实或极性反转，立即中止并降级为文字 + ASCII/Mermaid。原图微调传 `referenced_image_paths` 或对话图引用（二者严禁同时传）。 | Codex 会自动行内渲染生成结果——严禁重复输出多余的 Markdown 图片链接。 |
 | **纯文本宿主** *（Claude Code、Cursor 等）* | 仅检查专用的**光栅生图 MCP 工具**（明确排除 HTML/UI 设计、PPT、Figma 或浏览器自动化等无关 MCP） | 发现光栅生图 MCP 时复用同一份结构化教学视觉简报。 | 平滑降级为精炼母语讲解 + 清晰 **ASCII/Mermaid** 图解，并附 1 行提示说明在 Google Antigravity 或 OpenAI Codex 中运行可自动生成绘本级插图。 |
 
