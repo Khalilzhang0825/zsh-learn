@@ -651,10 +651,8 @@ def _infer_sink_root(note_dir: Path, topic_slug: Optional[str]) -> Path:
         Path(tempfile.gettempdir()).resolve(),
     }
     for sys_path in ("/tmp", "/private/tmp", "/var", "/private/var"):
-        try:
-            stop_dirs.add(Path(sys_path).resolve())
-        except OSError:
-            pass
+        candidate = Path(sys_path)
+        stop_dirs.add(candidate.resolve() if candidate.exists() else candidate)
 
     cur = resolved_dir
     while cur not in stop_dirs:
