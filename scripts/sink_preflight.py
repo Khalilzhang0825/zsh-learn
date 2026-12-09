@@ -518,6 +518,19 @@ def _compute_feishu_visibility(
     my_library: Optional[Dict[str, Any]],
     configured_space_id: Optional[str],
 ) -> Tuple[Optional[str], str, List[str], bool, List[str]]:
+    def _format_visibility_warning(subject: str, *, is_open: bool, guidance: str) -> str:
+        if is_open:
+            impact = (
+                " (publicly accessible on the internet — both text and curated embedded images "
+                "will be publicly visible)"
+            )
+        else:
+            impact = (
+                "; treat as potentially public (both text and curated embedded images "
+                "may be publicly visible)"
+            )
+        return f"{subject}{impact}{guidance} ([INV-NO-PUBLIC-LEAK])."
+
     all_spaces = list(spaces)
     if my_library is not None and not any(
         s.get("space_id") == my_library.get("space_id") for s in all_spaces
@@ -540,10 +553,12 @@ def _compute_feishu_visibility(
                 public_spaces,
                 True,
                 [
-                    f"Configured Feishu space_id '{configured_space_id}' was not found in accessible spaces "
-                    "and its open_sharing visibility is unknown; treat as potentially public (both text and "
-                    "curated embedded images may be publicly visible) and verify target space access before "
-                    "any write ([INV-NO-PUBLIC-LEAK])."
+                    _format_visibility_warning(
+                        f"Configured Feishu space_id '{configured_space_id}' was not found in accessible "
+                        "spaces and its open_sharing visibility is unknown",
+                        is_open=False,
+                        guidance=" and verify target space access before any write",
+                    )
                 ],
             )
     elif len(all_spaces) == 1:
@@ -555,16 +570,19 @@ def _compute_feishu_visibility(
         open_sharing = target_space.get("open_sharing") or "unknown"
         if open_sharing == "open":
             vis_warnings.append(
-                f"Target Feishu space '{target_space.get('name')}' ({target_id}) has open_sharing='open' "
-                "(publicly accessible on the internet — both text and curated embedded images will be "
-                "publicly visible); confirm no private code, repo names, local paths, or pixel-baked "
-                "proprietary labels remain before any write ([INV-NO-PUBLIC-LEAK])."
+                _format_visibility_warning(
+                    f"Target Feishu space '{target_space.get('name')}' ({target_id}) has open_sharing='open'",
+                    is_open=True,
+                    guidance="; confirm no private code, repo names, local paths, or pixel-baked proprietary labels remain before any write",
+                )
             )
         elif open_sharing == "unknown":
             vis_warnings.append(
-                f"Target Feishu space '{target_space.get('name')}' ({target_id}) has unknown open_sharing "
-                "visibility; treat as potentially public (both text and curated embedded images may be "
-                "publicly visible) and review carefully in Dry-Run preview ([INV-NO-PUBLIC-LEAK])."
+                _format_visibility_warning(
+                    f"Target Feishu space '{target_space.get('name')}' ({target_id}) has unknown open_sharing visibility",
+                    is_open=False,
+                    guidance=" and review carefully in Dry-Run preview",
+                )
             )
         return target_id, open_sharing, public_spaces, open_sharing in ("open", "unknown"), vis_warnings
 
@@ -573,15 +591,20 @@ def _compute_feishu_visibility(
     if public_spaces:
         open_sharing = "open"
         vis_warnings.append(
-            f"Discovered Feishu space(s) {public_spaces} have open_sharing='open' (publicly accessible on the "
-            "internet — both text and curated embedded images will be publicly visible); always verify target "
-            "visibility and redact private code and image labels before confirming writes ([INV-NO-PUBLIC-LEAK])."
+            _format_visibility_warning(
+                f"Discovered Feishu space(s) {public_spaces} have open_sharing='open'",
+                is_open=True,
+                guidance="; always verify target visibility and redact private code and image labels before confirming writes",
+            )
         )
     elif any(s.get("open_sharing") == "unknown" for s in all_spaces) or not all_spaces:
         open_sharing = "unknown"
         vis_warnings.append(
-            "Target Feishu space visibility is unknown; treat as potentially public (both text and curated "
-            "embedded images may be publicly visible) in Dry-Run preview ([INV-NO-PUBLIC-LEAK])."
+            _format_visibility_warning(
+                "Target Feishu space visibility is unknown",
+                is_open=False,
+                guidance=" in Dry-Run preview",
+            )
         )
     else:
         open_sharing = "closed"

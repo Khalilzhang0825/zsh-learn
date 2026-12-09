@@ -89,13 +89,6 @@ CONCEPT_SECTION_4_SPEC: Tuple[str, re.Pattern[str]] = (
     re.compile(r"(?:verified\s+sources?|session\s+pitfalls?|权威参考|真实踩坑|参考来源|踩坑)", re.IGNORECASE),
 )
 
-CONCEPT_SECTION_SPECS: List[Tuple[str, re.Pattern[str]]] = [
-    CONCEPT_SECTION_1_SPEC,
-    CONCEPT_SECTION_2_SPEC,
-    CONCEPT_SECTION_3_PRO_SPEC,
-    CONCEPT_SECTION_4_SPEC,
-]
-
 
 def _concept_section_specs(track: Optional[str]) -> List[Tuple[str, re.Pattern[str]]]:
     if track == "general":
@@ -150,23 +143,29 @@ WINDOWS_ABS_IMAGE_RE = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\)")
 URI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 HTTPS_URL_RE = re.compile(r"^https://[^\s/]+(?:/[^\s]*)?$", re.IGNORECASE)
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
-TRANSIENT_IMAGE_SEGMENTS = {
+ALWAYS_TRANSIENT_IMAGE_SEGMENTS = {
     ".gemini",
-    "antigravity",
     ".codex",
     "codex-images",
     "codex_tmp",
     "openai-codex",
+    "claude",
+    ".claude",
+    "appdata",
     "generated-images",
     "generated_images",
     "image_gen",
-    "artifacts",
     ".artifacts",
-    "tmp",
     ".tmp",
-    "temp",
     "learning-workspaces",
     ".learn",
+}
+OUTSIDE_ASSETS_TRANSIENT_SEGMENTS = {
+    "antigravity",
+    "artifacts",
+    "brain",
+    "tmp",
+    "temp",
 }
 TRANSIENT_IMAGE_PAIRS = {
     ("var", "folders"),
@@ -612,11 +611,18 @@ def _extract_image_embeds(text: str) -> List[Tuple[str, str]]:
 
 def _is_transient_host_image_path(target: str) -> Optional[str]:
     norm = target.replace("\\", "/")
-    segs = [s for s in norm.split("/") if s and s != "."]
+    segs: List[str] = []
+    for raw_seg in norm.split("/"):
+        if not raw_seg or raw_seg == ".":
+            continue
+        if raw_seg == ".." and segs and segs[-1] != "..":
+            segs.pop()
+        else:
+            segs.append(raw_seg)
     low_segs = [s.lower() for s in segs]
 
     for seg in low_segs:
-        if seg in TRANSIENT_IMAGE_SEGMENTS:
+        if seg in ALWAYS_TRANSIENT_IMAGE_SEGMENTS:
             return seg
 
     for idx in range(len(low_segs) - 1):
@@ -625,11 +631,10 @@ def _is_transient_host_image_path(target: str) -> Optional[str]:
             return f"{pair[0]}/{pair[1]}"
 
     for idx, seg in enumerate(low_segs):
-        if seg == "brain":
-            if idx + 1 < len(segs) and UUID_RE.match(segs[idx + 1]):
-                return "brain/<uuid>"
-            if "assets" not in low_segs[:idx]:
-                return "brain/"
+        if seg == "brain" and idx + 1 < len(segs) and UUID_RE.match(segs[idx + 1]):
+            return "brain/<uuid>"
+        if seg in OUTSIDE_ASSETS_TRANSIENT_SEGMENTS and "assets" not in low_segs[:idx]:
+            return seg
 
     return None
 
@@ -737,26 +742,29 @@ def _validate_local_images(
             if not rel_part:
                 errors.append(f"local_image: invalid relative image path ({target!r})")
                 continue
-            candidate = (resolved_base / rel_part).resolve()
-            if not _is_within(candidate, resolved_root):
-                errors.append(
-                    f"local_image: relative image path ({target!r}) escapes Knowledge Sink root ({resolved_root})"
-                )
-                continue
-            if not candidate.is_file():
-                found_unquoted = False
-                if "%" in rel_part:
-                    cand_unquoted = (resolved_base / unquote(rel_part)).resolve()
-                    if not _is_within(cand_unquoted, resolved_root):
-                        errors.append(
-                            f"local_image: relative image path ({target!r}) escapes Knowledge Sink root ({resolved_root})"
-                        )
-                        continue
-                    found_unquoted = cand_unquoted.is_file()
-                if not found_unquoted:
+            rel_candidates = [rel_part]
+            if "%" in rel_part:
+                unquoted_part = unquote(rel_part)
+                if unquoted_part != rel_part:
+                    rel_candidates.append(unquoted_part)
+
+            escaped = False
+            found_file = False
+            for cand_rel in rel_candidates:
+                candidate = (resolved_base / cand_rel).resolve()
+                if not _is_within(candidate, resolved_root):
                     errors.append(
-                        f"local_image: relative image file does not exist on disk ({target!r})"
+                        f"local_image: relative image path ({target!r}) escapes Knowledge Sink root ({resolved_root})"
                     )
+                    escaped = True
+                    break
+                if candidate.is_file():
+                    found_file = True
+                    break
+            if not escaped and not found_file:
+                errors.append(
+                    f"local_image: relative image file does not exist on disk ({target!r})"
+                )
 
     return errors, warnings
 
@@ -2163,19 +2171,29 @@ project: payments
         if not res_2["passed"] or res_2["errors"] or res_2["warnings"]:
             failures.append(f"pos-local-2-images expected clean PASS, got {res_2}")
 
-        # 3c. Positive: legitimate neuroscience topic under assets/brain/ does NOT false-positive as transient host path
-        checks += 1
-        brain_note = note_dir / "brain-topic.md"
-        brain_note.write_text(
-            VALID_CONCEPT_GENERAL_ZH.replace(
-                "## 1. 核心心智模型\n",
-                "## 1. 核心心智模型\n\n![突触传递](../assets/brain/synapse-1.jpg)\n",
-            ),
-            encoding="utf-8",
-        )
-        res_brain = check_asset_file(brain_note, target="local")
-        if not res_brain["passed"] or res_brain["errors"] or res_brain["warnings"]:
-            failures.append(f"pos-local-assets-brain-topic expected clean PASS, got {res_brain}")
+        # 3c. Positive: legitimate topic slugs under assets/ (brain, antigravity, artifacts, tmp, temp) do NOT false-positive
+        for slug, img_name, alt_text in (
+            ("brain", "synapse-1.jpg", "突触传递"),
+            ("antigravity", "plate-1.png", "Antigravity 工作流"),
+            ("artifacts", "cache-1.png", "构建产物缓存"),
+            ("tmp", "layout-1.png", "Linux tmp 目录结构"),
+            ("temp", "demo-1.png", "临时文件生命周期"),
+        ):
+            checks += 1
+            slug_dir = kb / "assets" / slug
+            slug_dir.mkdir(parents=True, exist_ok=True)
+            (slug_dir / img_name).write_bytes(b"fake-image-bytes")
+            slug_note = note_dir / f"{slug}-topic.md"
+            slug_note.write_text(
+                VALID_CONCEPT_GENERAL_ZH.replace(
+                    "## 1. 核心心智模型\n",
+                    f"## 1. 核心心智模型\n\n![{alt_text}](../assets/{slug}/{img_name})\n",
+                ),
+                encoding="utf-8",
+            )
+            res_slug = check_asset_file(slug_note, target="local")
+            if not res_slug["passed"] or res_slug["errors"] or res_slug["warnings"]:
+                failures.append(f"pos-local-assets-{slug}-topic expected clean PASS, got {res_slug}")
 
         # 3d. Positive: deeply nested Obsidian vault with dynamic POSIX relative path (../../../assets/...)
         checks += 1
@@ -2220,7 +2238,7 @@ project: payments
         outside_imgs_note.write_text(
             note_2_text
             + "\n## 个人相册\n\n"
-            + "![我的笔记配图](https://example.com/user-photo.png)\n"
+            + "![我的笔记照片](https://example.com/user-photo.png)\n"
             + "![本地截图](/Users/alice/Desktop/my-photo.png)\n",
             encoding="utf-8",
         )
@@ -2250,9 +2268,18 @@ project: payments
             ("data-uri", "![p](data:image/png;base64,iVBORw0KGgo=)"),
             ("backslash-rel", r"![p](..\assets\dental-care\plate.png)"),
             ("transient-gemini", "![p](../.gemini/antigravity/brain/8138b091-c8df-46cf-8d08-30ccbe04d938/plate.png)"),
+            ("transient-gemini-foo", "![p](../.gemini/antigravity/brain/foo.png)"),
             ("transient-brain-uuid", "![p](brain/8138b091-c8df-46cf-8d08-30ccbe04d938/plate.png)"),
-            ("transient-artifacts", "![p](../artifacts/plate.png)"),
-            ("transient-tmp", "![p](../tmp/codex-image-1.png)"),
+            ("transient-brain-non-assets", "![p](../brain/1234/plate.png)"),
+            ("transient-antigravity-non-assets", "![p](../antigravity/plate.png)"),
+            ("transient-artifacts", "![p](../artifacts/generated.png)"),
+            ("transient-tmp", "![p](../tmp/generated.png)"),
+            ("transient-abs-tmp", "![p](/tmp/foo.png)"),
+            ("transient-temp-non-assets", "![p](../temp/plate.png)"),
+            ("transient-assets-traversal-tmp", "![p](../assets/../tmp/plate.png)"),
+            ("transient-assets-claude", "![p](../assets/claude/plate.png)"),
+            ("transient-assets-appdata", "![p](../assets/appData/plate.png)"),
+            ("transient-assets-generated-images", "![p](../assets/generated_images/plate.png)"),
             ("transient-var-folders", "![p](../var/folders/ab/plate.png)"),
             ("transient-codex", "![p](../.codex/images/plate.png)"),
             ("transient-legacy-ws", "![p](../learning-workspaces/dental/plate.png)"),
